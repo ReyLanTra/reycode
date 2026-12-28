@@ -74,7 +74,7 @@ Syarat: **Node.js ≥18**. Tidak ada dependency lain.
 ### Dari npm
 
 ```bash
-npm install -g reycode
+npm install -g @reylanz/reycode
 reycode --version
 ```
 

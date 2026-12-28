@@ -22,7 +22,7 @@ Rilis stabil pertama.
   state dengan saran, tema terang/gelap mengikuti sistem).
 - **Siap npm**: versi semver bersih `1.0.0`, `prepublishOnly`
   menjalankan test, isi paket diverifikasi; setelah diterbitkan
-  pemilik, instalasi cukup `npm install -g reycode`.
+  pemilik, instalasi cukup `npm install -g @reylanz/reycode`.
 - 53 test lolos.
 
 ## 0.10R — 2026-12-28
