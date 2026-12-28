@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const INCLUDE = ['reycode.mjs', 'package.json', 'README.md', 'LICENSE', '.env.example', '.gitignore',
+const INCLUDE = ['reycode.mjs', 'bin', 'package.json', 'README.md', 'LICENSE', '.env.example', '.gitignore',
   'src', 'web', 'docs', 'test', 'scripts', 'PUBLISHING.md', 'CHANGELOG.md'];
 const stage = path.join(root, 'dist', 'stage', 'reycode');
 fs.rmSync(path.join(root, 'dist'), { recursive: true, force: true });
