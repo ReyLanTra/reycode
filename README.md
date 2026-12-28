@@ -1,5 +1,7 @@
 # ReyCode
 
+
+[![CI](https://github.com/ReyLanTra/reycode/actions/workflows/ci.yml/badge.svg)](https://github.com/ReyLanTra/reycode/actions/workflows/ci.yml)
 **AI coding agent CLI tanpa dependency** — TUI terminal, REPL, dan web
 lokal untuk API yang kompatibel dengan format OpenAI (OpenAI,
 OpenRouter, Groq, DeepSeek, Mistral, Gemini, Ollama, LM Studio, dan
@@ -8,7 +10,7 @@ gateway sejenisnya).
 ReyCode bekerja langsung di folder proyekmu, menunjukkan diff sebelum
 mengedit, meminta izin untuk aksi berisiko, dan tidak menginstal apa
 pun selain Node.js. Seluruhnya JavaScript murni (ESM, Node ≥18)
-dengan 53 test bawaan.
+dengan 56 test bawaan.
 
 > 🇮🇩 ReyCode dibuat oleh [Reyzar](https://github.com/ReyLanTra) dan
 > dikembangkan terbuka. Panduan cepat bahasa Indonesia ada di
@@ -59,6 +61,10 @@ dengan 53 test bawaan.
   pratinjau tersamar.
 - **Vision**: `/image <path>` di CLI/TUI atau tombol lampiran di web
   (PNG/JPEG/GIF/WebP, maks 5 MB).
+- **Wizard awal wajib**: pertama kali jalan, pilih provider dan
+  masukkan API key dulu; tidak bisa chat sebelum terisi.
+- **`/doctor` + cek update**: diagnosis instalasi dan pemberitahuan
+  versi baru di npm.
 - **Hooks plugin**: perintahmu sendiri sebelum/sesudah tool
   (`~/.reycode/hooks.json`), misalnya lint sebelum edit dan format
   sesudah tulis; `preTool` yang gagal memblokir tool.
@@ -131,7 +137,8 @@ lain saat base URL diganti.
 | `/connect` · `/provider` · `/url` · `/key` · `/model` · `/models` | Atur provider dan model |
 | `/fallback` | Provider cadangan: `list`/`add`/`remove`/`clear` |
 | `/policy` · `/image <path>` | Kebijakan approval / lampirkan gambar |
-| `/profile` · `/hooks` | Profil config / daftar hooks plugin | Kebijakan approval / lampirkan gambar |
+| `/profile` · `/hooks` | Profil config / daftar hooks plugin |
+| `/doctor` · `/update` | Cek kesehatan instalasi / cek versi baru | Kebijakan approval / lampirkan gambar |
 | `/git` · `/commit [pesan]` | Status git / commit semua perubahan |
 | `/checkpoints` · `/restore [nomor]` | Daftar / pulihkan checkpoint |
 | `/undo` · `/redo` | Urungkan / terapkan lagi perubahan file |
@@ -221,7 +228,7 @@ Lalu `/mcp reload`. Tool MCP selalu lewat approval.
 ## Pengembangan
 
 ```bash
-npm test           # 53 test bawaan Node, tanpa dependency
+npm test           # 56 test bawaan Node, tanpa dependency
 npm run package    # tarball rilis + checksum di dist/
 npm run pack:check # cek isi paket npm sebelum publish
 ```

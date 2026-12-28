@@ -11,6 +11,10 @@ import { c, bg, THEMES, setTheme, stringWidth, charWidth } from './ui.mjs';
 import { createEditor } from './input.mjs';
 import { createRenderer } from './markdown.mjs';
 import { approvalKey, approvalText } from '../approval.mjs';
+import { needsSetup, applySetup, providerList } from '../setup.mjs';
+import { doctor } from '../doctor.mjs';
+import { checkUpdate, updateNotice } from '../update.mjs';
+import { VERSION } from '../version.mjs';
 
 const pad = (s, w) => s + ' '.repeat(Math.max(0, w - stringWidth(s)));
 function wrap(s, w) {
@@ -32,6 +36,7 @@ export function startTui(cfg) {
   let lines = [], scroll = 0, abort = null, ask = null, id = Date.now(), found = [], pal = null;
   const editor = createEditor();
   let pendingImages = [];
+  let setup = needsSetup(cfg) ? { step: 'provider', provider: '' } : null;
   setTheme(getExtra().theme);
   const log = (s = '') => String(s).split('\n').forEach((l) => lines.push(l));
   const CMD = {
@@ -75,6 +80,8 @@ export function startTui(cfg) {
       else if (sub === 'allow' || sub === 'deny') { savePolicies(cfg, [...(cfg.policies || []), parsePolicy(a)]); log('Kebijakan disimpan'); }
       else log(formatPolicies(cfg.policies));
     },
+    '/doctor': async () => log(await doctor(cfg)),
+    '/update': async () => log(updateNotice(await checkUpdate({ force: true }))),
     '/git': async () => log(await agent.git()),
     '/commit': async (a) => log(await agent.commit(a)),
     '/checkpoints': () => log(agent.checkpoints().map((x, i) => `${i + 1}. ${x.at.slice(0, 19).replace('T', ' ')} · ${x.files} file · ${x.label}`).join('\n') || 'Belum ada checkpoint'),
@@ -117,13 +124,14 @@ export function startTui(cfg) {
     const row = (t = '') => color('┃') + panel(pad('  ' + t, bw - 1));
     const host = new URL(cfg.baseUrl).host;
     const rawChars = [...editor.text];
-    const masked = editor.text.startsWith('/key ') ? [...('/key ' + '•'.repeat(Math.max(0, rawChars.length - 5)))]
+    const masked = setup?.step === 'key' ? [...'•'.repeat(rawChars.length)]
+      : editor.text.startsWith('/key ') ? [...('/key ' + '•'.repeat(Math.max(0, rawChars.length - 5)))]
       : editor.text.startsWith('/fallback key ') ? [...(editor.text.replace(/(\/fallback key \d+ ).*/, '$1') + '•'.repeat(Math.max(0, rawChars.length - editor.text.replace(/(\/fallback key \d+ ).*/, '$1').length)))]
       : rawChars;
     const withCursor = [...masked.slice(0, editor.cursor), '█', ...masked.slice(editor.cursor)].join('');
     const inputRows = editor.text
       ? withCursor.split('\n').flatMap((l) => wrap(l, bw - 5)).slice(-6)
-      : [c.gray('█ Ask anything...  "Perbaiki TODO di codebase"')];
+      : [c.gray(setup ? (setup.step === 'provider' ? '█ Nomor/nama provider atau base URL...' : setup.step === 'key' ? '█ API key (tersembunyi)...' : '█ Nama model (Enter = bawaan)...') : '█ Ask anything...  "Perbaiki TODO di codebase"')];
     const argLines = ask ? (ask.preview || approvalText(ask.name, ask.args)).split('\n').flatMap((l) => wrap(l, bw - 5)) : [];
     const argView = Math.max(3, Math.min(argLines.length, H - 12));
     if (ask) ask.off = Math.max(0, Math.min(ask.off || 0, argLines.length - argView));
@@ -137,7 +145,7 @@ export function startTui(cfg) {
     const spin = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'[tick % 10];
     const keys = abort ? `${spin} bekerja...   ctrl+c hentikan` : 'tab agents   ctrl+p commands   ↑↓ riwayat';
     const bottom = [...slash, ...boxed, ' '.repeat(Math.max(0, bw - keys.length)) + c.gray(keys)].map((l) => left + l);
-    const foot = '  ' + pad(c.gray(agent.dir.slice(-(W - 30))), W - 24) + c.gray(`±${agent.contextEstimate} tok  `) + c.gray('1.0');
+    const foot = '  ' + pad(c.gray(agent.dir.slice(-(W - 30))), W - 24) + c.gray(`±${agent.contextEstimate} tok  `) + c.gray(VERSION);
 
     let view;
     if (home) {
@@ -241,6 +249,28 @@ export function startTui(cfg) {
       if (abort || !editor.text.trim()) return;
       const text = editor.submit().trim();
       scroll = 0;
+      if (setup) {
+        try {
+          if (setup.step === 'provider') {
+            if (!text) throw new Error('Provider wajib dipilih');
+            setup = { step: 'key', provider: text };
+            log(c.violet('┃ ') + `Provider: ${text}`);
+            log('Masukkan API key-nya (tidak ditampilkan):');
+          } else if (setup.step === 'key') {
+            applySetup(cfg, { provider: setup.provider, apiKey: text });
+            setup = { step: 'model', provider: setup.provider };
+            log(c.green('API key tersimpan lokal.'));
+            log(`Model (Enter = ${cfg.model}, atau ketik nama model lain):`);
+          } else {
+            if (text) saveProvider(cfg, { model: text });
+            setup = null;
+            log(c.green(`Siap. Provider ${cfg.baseUrl} · model ${cfg.model}`));
+            log('Ketik tugasmu, atau /help untuk daftar perintah.');
+          }
+        } catch (e) { log(c.red(e.message)); }
+        draw();
+        return;
+      }
       const [cmd, ...rest] = text.split(' ');
       if (cmd.startsWith('/') && !text.includes('\n')) { try { await (CMD[cmd] || CMD['/help'])(rest.join(' ').trim()); } catch (e) { log(c.red(e.message)); } }
       else return run(text);
@@ -265,5 +295,16 @@ export function startTui(cfg) {
   process.on('exit', () => process.stdout.write('\x1b[?2004l\x1b[?25h\x1b[?1049l'));
   process.stdin.on('keypress', onKey).resume();
   process.stdout.on('resize', draw);
+  if (setup) {
+    log(c.bold('Selamat datang di ReyCode'));
+    log('Sebelum mulai, pilih API provider dan masukkan API key-nya.');
+    log('Key tersimpan lokal di ~/.reycode/config.json (izin 600).');
+    log('');
+    log(providerList());
+    log('');
+    log('Ketik nomor/nama provider atau base URL kustom, lalu Enter:');
+  } else {
+    checkUpdate().then((latest) => { if (latest) { log(c.yellow(updateNotice(latest))); draw(); } }).catch(() => {});
+  }
   draw();
 }

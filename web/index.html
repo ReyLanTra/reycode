@@ -13,14 +13,14 @@
   <nav id="list"></nav>
   <div class="side-bottom">
     <span class="avatar">R</span>
-    <span class="side-user">ReyCode<small>Versi 1.0 · lokal</small></span>
+    <span class="side-user">ReyCode<small>Versi 1.1 · lokal</small></span>
     <button id="gear" class="icon-btn" aria-label="Pengaturan"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></svg></button>
   </div>
 </aside>
 <main>
 <header>
   <button id="menu" class="icon-btn" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <button id="model-label" class="model-label" title="Pengaturan provider">ReyCode 1.0<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button id="model-label" class="model-label" title="Pengaturan provider">ReyCode 1.1<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
   <span class="spacer"></span>
   <select id="mode" aria-label="Mode"><option value="build">Build</option><option value="plan">Plan</option></select>
 </header>
@@ -67,6 +67,10 @@
 <pre id="policies"></pre>
 <label>Kebijakan baru (allow|deny tool pola)<input id="policy-new" placeholder="allow run_command npm test*"></label>
 <button id="policy-add" type="button">Tambah kebijakan</button>
+<h3>Kesehatan &amp; update</h3>
+<pre id="doctor"></pre>
+<button id="doctor-run" type="button">Jalankan doctor</button>
+<button id="update-run" type="button">Cek update</button>
 <h3>Hooks plugin</h3>
 <pre id="hooks"></pre>
 <p id="note"></p>

@@ -92,6 +92,13 @@ export function startWeb(cfg, port) {
           return res.end(JSON.stringify({ text: formatPolicies(target.policies), policies: target.policies || [] }));
         } catch (e) { return res.end(JSON.stringify({ error: e.message })); }
       }
+      if (req.url === '/doctor' || req.url === '/update') {
+        const chat = getChat(body.chat || 'default');
+        const { doctor } = await import('../doctor.mjs');
+        const { checkUpdate, updateNotice } = await import('../update.mjs');
+        const text = req.url === '/doctor' ? await doctor(chat.cfg) : updateNotice(await checkUpdate({ force: true }));
+        return res.end(JSON.stringify({ text }));
+      }
       if (req.url === '/profile' || req.url === '/hooks') {
         const chat = getChat(body.chat || 'default');
         try {

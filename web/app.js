@@ -163,7 +163,7 @@ async function config(body = {}) {
   $('#url').value = c.baseUrl; $('#model').value = c.model; $('#model-label').firstChild.textContent = `ReyCode · ${c.model} `; $('#mode').value = c.mode; $('#key').value = '';
   $('#key').placeholder = c.hasKey ? 'Tersimpan, kosongkan jika tidak diganti' : 'Belum diisi';
   if ($('#preset').length === 1) Object.entries(c.presets).forEach(([n, u]) => $('#preset').add(new Option(n, u)));
-  return true;
+  return c;
 }
 $('#gear').onclick = () => { $('#note').textContent = ''; config(); $('#dlg').showModal(); };
 $('#close').onclick = () => $('#dlg').close();
@@ -177,7 +177,12 @@ $('#load').onclick = async () => {
   $('#models').replaceChildren(...(r.models || []).map((m) => new Option(m)));
   $('#note').textContent = r.error || `${r.models.length} model dimuat (dari provider yang tersimpan).`;
 };
-config();
+config().then((c) => {
+  if (c && !c.hasKey) {
+    $('#note').textContent = 'Selamat datang di ReyCode. Pilih provider dan masukkan API key dulu, wajib sebelum bisa chat.';
+    $('#dlg').showModal();
+  }
+});
 
 const EXT = { javascript: 'js', js: 'js', typescript: 'ts', python: 'py', py: 'py', html: 'html', css: 'css', json: 'json', bash: 'sh', sh: 'sh', php: 'php', java: 'java', go: 'go', rust: 'rs', sql: 'sql' };
 function editor(lang, code) {
@@ -303,3 +308,6 @@ async function loadHooks() {
   $('#hooks').textContent = r.error || r.text || '';
 }
 $('#gear').addEventListener('click', () => { loadProfiles(); loadHooks(); });
+
+$('#doctor-run').onclick = async () => { $('#doctor').textContent = 'Memeriksa...'; const r = await (await api('/doctor', { chat: current?.id })).json(); $('#doctor').textContent = r.text || r.error || ''; };
+$('#update-run').onclick = async () => { const r = await (await api('/update', { chat: current?.id })).json(); $('#doctor').textContent = r.text || r.error || ''; };

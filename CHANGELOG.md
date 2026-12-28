@@ -3,6 +3,23 @@
 Semua perubahan penting ReyCode dicatat di sini. Format versi memakai
 akhiran `-R` selama masa pengembangan pribadi (0.4R–0.9R).
 
+## 1.1.0 — 2026-12-28
+
+- **Wizard awal wajib**: pertama kali menjalankan ReyCode (TUI, CLI,
+  atau web), pengguna wajib memilih API provider dan memasukkan API
+  key sebelum bisa chat. Key tersimpan lokal dengan izin 600 dan
+  tidak ditampilkan saat diketik. Mode sekali-jalan tanpa key
+  menolak dengan petunjuk, bukan error provider yang membingungkan.
+- **`/doctor`** (juga `reycode doctor`): cek Node, folder config,
+  API key, keterjangkauan provider dan daftar modelnya, MCP, hooks,
+  folder kerja, git, dan update, lengkap dengan saran perbaikan.
+- **Cek update**: ReyCode memberi tahu bila ada versi baru di npm
+  (di-cache 24 jam, matikan dengan `REYCODE_NO_UPDATE_CHECK=1`);
+  `/update` untuk cek manual.
+- **CI 3 OS**: GitHub Actions menjalankan seluruh test dan cek isi
+  paket di Windows, macOS, dan Linux (Node 20 dan 22) tiap push.
+- 56 test lolos.
+
 ## 1.0 — 2026-12-28
 
 Rilis stabil pertama.

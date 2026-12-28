@@ -11,6 +11,9 @@ import { c, box, banner, width, spinner } from './ui.mjs';
 import { createRenderer } from './markdown.mjs';
 import { approvalKey, approvalText } from '../approval.mjs';
 import { saveSession, loadSession, listSessions, deleteSession, exportSessionMarkdown, mcpTools, mcpStatus } from '../extra.mjs';
+import { needsSetup, applySetup, providerList } from '../setup.mjs';
+import { doctor } from '../doctor.mjs';
+import { checkUpdate, updateNotice } from '../update.mjs';
 
 export async function chooseMode() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -26,7 +29,7 @@ const HELP = {
   '/git': 'status git', '/commit': '[pesan] commit semua perubahan', '/checkpoints': 'daftar checkpoint', '/restore': '[nomor] pulihkan checkpoint',
   '/cost': 'pemakaian token + estimasi biaya', '/policy': 'allow|deny <tool> [pola], remove <nomor>, clear', '/image': '<path> lampirkan gambar ke pesan berikutnya', '/price': 'set <model> <masuk> <keluar> per 1jt token',
   '/new': 'obrolan baru', '/sessions': '[kata] cari sesi', '/resume': '<nomor> lanjutkan sesi', '/rename': '<judul> sesi ini', '/delete-session': '<nomor>', '/export': 'ekspor sesi ke Markdown', '/mcp': '[reload] status MCP',
-  '/init': 'buat AGENTS.md', '/cd': '<folder> pindah kerja', '/help': 'bantuan', '/exit': 'keluar',
+  '/doctor': 'cek kesehatan instalasi', '/update': 'cek versi terbaru di npm', '/init': 'buat AGENTS.md', '/cd': '<folder> pindah kerja', '/help': 'bantuan', '/exit': 'keluar',
 };
 
 export async function startRepl(cfg, once) {
@@ -118,7 +121,27 @@ export async function startRepl(cfg, once) {
     abort = null;
   }
 
+  if (needsSetup(cfg)) {
+    if (once || !process.stdin.isTTY) {
+      console.error('ReyCode belum diatur: provider dan API key wajib diisi dulu. Jalankan `reycode` di terminal dan ikuti wizard awal, atau set REYCODE_API_KEY.');
+      process.exit(2);
+    }
+    console.log(box([c.bold('Selamat datang di ReyCode'), '', 'Sebelum mulai, pilih API provider dan masukkan API key-nya.', 'Key tersimpan lokal di ~/.reycode/config.json (izin 600).']));
+    for (;;) {
+      try {
+        console.log(providerList());
+        const provider = (await rl.question('Nomor/nama provider atau base URL kustom: ')).trim();
+        if (!provider) throw new Error('Provider wajib dipilih');
+        const apiKey = await secret('API key (tersembunyi): ');
+        applySetup(cfg, { provider, apiKey });
+        break;
+      } catch (e) { console.log(c.red(e.message)); }
+    }
+    await pickModel();
+    console.log(c.green(`Siap. Provider ${cfg.baseUrl} · model ${cfg.model}`));
+  }
   console.log(banner(cfg));
+  checkUpdate().then((latest) => { if (latest) console.log(c.yellow(updateNotice(latest))); }).catch(() => {});
   if (once) { await ask(once); return rl.close(); }
 
   for (;;) {

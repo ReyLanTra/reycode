@@ -7,6 +7,7 @@ export const HELP = [
   'reycode "tugas"      sekali jalan',
   'reycode web --port 4321',
   'reycode --profile kerja   pakai profil config',
+  'reycode doctor       cek kesehatan instalasi',
   'reycode --help       bantuan ini',
   'reycode --version    versi',
 ].join('\n');
@@ -37,7 +38,7 @@ export function parseArgs(argv) {
     } else rest.push(a);
   }
   if (!rest.length) return { mode: 'choose', port, profile };
-  if (rest[0] === 'cli' || rest[0] === 'web') {
+  if (rest[0] === 'cli' || rest[0] === 'web' || rest[0] === 'doctor') {
     if (rest.length > 1) throw new Error(`Argumen berlebih setelah "${rest[0]}": ${rest.slice(1).join(' ')}\n${HELP}`);
     return { mode: rest[0], port, profile };
   }
