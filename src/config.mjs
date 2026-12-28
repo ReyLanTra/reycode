@@ -20,7 +20,7 @@ export const PRESETS = {
   lmstudio: 'http://localhost:1234/v1',
 };
 
-export function loadConfig() {
+export function loadConfig(profileName) {
   const env = {};
   let saved = {};
   try {
@@ -36,7 +36,7 @@ export function loadConfig() {
   fallbacks = (Array.isArray(fallbacks) ? fallbacks : [])
     .filter((f) => f && f.baseUrl && f.model)
     .map((f) => ({ baseUrl: String(f.baseUrl).replace(/\/$/, ''), apiKey: f.apiKey || '', model: String(f.model) }));
-  return {
+  const cfg = {
     fallbacks,
     baseUrl: pick('REYCODE_BASE_URL', 'baseUrl', PRESETS.openai).replace(/\/$/, ''),
     apiKey: pick('REYCODE_API_KEY', 'apiKey', ''),
@@ -47,7 +47,11 @@ export function loadConfig() {
     prices: (saved.prices && typeof saved.prices === 'object') ? saved.prices : {},
     autoTest: process.env.REYCODE_AUTO_TEST || saved.autoTest || 'ask',
     policies: Array.isArray(saved.policies) ? saved.policies : [],
+    profile: null,
   };
+  const wanted = profileName || process.env.REYCODE_PROFILE;
+  if (wanted) applyProfile(cfg, wanted);
+  return cfg;
 }
 
 export function saveProvider(cfg, { baseUrl, apiKey, model }) {
@@ -93,4 +97,49 @@ export function savePolicies(cfg, policies) {
   cfg.policies = policies;
   persist(cfg);
   return cfg.policies;
+}
+
+// Profil config: potret provider/model/mode/fallback/harga/policy
+// yang bisa disimpan dan dipanggil lagi (/profile, --profile).
+const PROFILES_FILE = path.join(HOME, 'profiles.json');
+const PROFILE_FIELDS = ['baseUrl', 'apiKey', 'model', 'mode', 'fallbacks', 'prices', 'policies', 'autoTest', 'contextLimit'];
+
+export function listProfiles() {
+  try { return Object.keys(JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8'))).sort(); } catch { return []; }
+}
+
+function readProfiles() {
+  try { return JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8')); } catch { return {}; }
+}
+
+function writeProfiles(profiles) {
+  fs.mkdirSync(HOME, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(PROFILES_FILE, JSON.stringify(profiles, null, 2), { mode: 0o600 });
+  fs.chmodSync(PROFILES_FILE, 0o600);
+}
+
+export function saveProfile(cfg, name) {
+  if (!/^[\w-]+$/.test(name || '')) throw new Error('Nama profil hanya huruf, angka, - dan _');
+  const profiles = readProfiles();
+  profiles[name] = Object.fromEntries(PROFILE_FIELDS.map((f) => [f, cfg[f]]));
+  writeProfiles(profiles);
+  cfg.profile = name;
+  return name;
+}
+
+export function applyProfile(cfg, name) {
+  const profile = readProfiles()[name];
+  if (!profile) throw new Error(`Profil tidak ditemukan: ${name}. Lihat /profile`);
+  for (const f of PROFILE_FIELDS) if (profile[f] !== undefined) cfg[f] = profile[f];
+  cfg.profile = name;
+  persist(cfg);
+  return name;
+}
+
+export function deleteProfile(name) {
+  const profiles = readProfiles();
+  if (!profiles[name]) return false;
+  delete profiles[name];
+  writeProfiles(profiles);
+  return true;
 }

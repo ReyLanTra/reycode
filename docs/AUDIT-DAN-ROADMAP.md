@@ -103,7 +103,7 @@ Catatan: ZIP sumber berisi `.env`; file itu tidak dibuka/diekstrak saat audit.
 - Input gambar (vision) untuk model yang mendukung: tempel screenshot
   error, agent membaca.
 
-### v1.0 — Rilis publik
+### v1.0 — Rilis publik ✅ selesai 2026-12-28 (53 test lolos; npm publish tinggal dijalankan pemilik akun)
 - `npm publish` (cek nama `reycode`, scoped bila perlu), semver bersih
   tanpa akhiran -R, changelog per versi.
 - Hooks plugin: perintah pengguna sebelum/sesudah tool (format, lint).

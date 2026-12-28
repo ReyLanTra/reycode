@@ -3,6 +3,28 @@
 Semua perubahan penting ReyCode dicatat di sini. Format versi memakai
 akhiran `-R` selama masa pengembangan pribadi (0.4R–0.9R).
 
+## 1.0 — 2026-12-28
+
+Rilis stabil pertama.
+
+- **Hooks plugin**: perintah pengguna di `~/.reycode/hooks.json`
+  (`preTool`, `postTool`, `onStart`, `onEnd`) dengan pola match tool
+  dan variabel `REYCODE_TOOL`/`REYCODE_PATH`/`REYCODE_ARGS_JSON`/
+  `REYCODE_RESULT`. `preTool` yang gagal memblokir tool. Hooks hanya
+  dari config pengguna, tidak pernah dari proyek. `/hooks` untuk daftar.
+- **Profil config**: `/profile save|use|delete <nama>` dan flag
+  `--profile <nama>` menyimpan/memanggil potret provider, model, mode,
+  fallback, harga, policy, dan auto-test.
+- **Tampilan baru**: TUI bergaya terminal agent modern (logo blok
+  tengah, panel input beraksen, sidebar Context/Agent/MCP/Profil/
+  Checkpoint, spinner, status bar) dan web bergaya aplikasi chat
+  modern (sidebar ramping, composer pill, bubble pengguna, empty
+  state dengan saran, tema terang/gelap mengikuti sistem).
+- **Siap npm**: versi semver bersih `1.0.0`, `prepublishOnly`
+  menjalankan test, isi paket diverifikasi; setelah diterbitkan
+  pemilik, instalasi cukup `npm install -g reycode`.
+- 53 test lolos.
+
 ## 0.10R — 2026-12-28
 
 - **Delegate paralel**: tool `delegate_many` menjalankan sampai 4

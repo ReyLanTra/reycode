@@ -79,7 +79,12 @@ function open(c) {
 }
 function newChat() {
   if (controller) return;
-  const view = el('div', '', '<p class="empty">Mau mengerjakan apa?</p>');
+  const view = el('div', '', '<p class="empty">Ada yang bisa saya bantu?</p><div class="chips"></div>');
+  for (const t of ['Jelaskan struktur proyek ini', 'Cari bug di kode saya', 'Buatkan AGENTS.md', 'Tulis test untuk modul utama']) {
+    const chip = el('button', 'chip'); chip.textContent = t;
+    chip.onclick = () => { input.value = t; input.focus(); };
+    view.querySelector('.chips').append(chip);
+  }
   chats.unshift({ id: crypto.randomUUID(), title: 'Obrolan baru', view });
   open(chats[0]);
 }
@@ -91,14 +96,14 @@ async function submit() {
   if (!text) return;
   input.value = '';
   const view = current.view;
-  view.querySelector('.empty')?.remove();
+  view.querySelector('.empty')?.remove(); view.querySelector('.chips')?.remove();
   if (current.title === 'Obrolan baru') { current.title = text.slice(0, 40); drawList(); }
   const user = el('div', 'user', '<div></div>');
   user.firstChild.textContent = text;
   const bot = el('div', '', '<p>Berpikir...</p>');
   view.append(user, bot);
   controller = new AbortController();
-  send.textContent = 'Stop';
+  send.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'; send.setAttribute('aria-label','Berhenti');
   let part, raw = '', tool, started = false;
   const add = (node) => { if (!started) { bot.innerHTML = ''; started = true; } bot.append(node); return node; };
   const handle = (e) => {
@@ -141,7 +146,7 @@ async function submit() {
   }
   view.querySelectorAll('.ask').forEach((n) => n.remove());
   controller = null;
-  send.textContent = 'Kirim';
+  send.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>'; send.setAttribute('aria-label','Kirim');
 }
 
 send.onclick = submit;
@@ -155,7 +160,7 @@ newChat();
 async function config(body = {}) {
   const c = await (await api('/config', { chat: current?.id, ...body })).json();
   if (c.error) { $('#note').textContent = c.error; return false; }
-  $('#url').value = c.baseUrl; $('#model').value = c.model; $('#mode').value = c.mode; $('#key').value = '';
+  $('#url').value = c.baseUrl; $('#model').value = c.model; $('#model-label').firstChild.textContent = `ReyCode · ${c.model} `; $('#mode').value = c.mode; $('#key').value = '';
   $('#key').placeholder = c.hasKey ? 'Tersimpan, kosongkan jika tidak diganti' : 'Belum diisi';
   if ($('#preset').length === 1) Object.entries(c.presets).forEach(([n, u]) => $('#preset').add(new Option(n, u)));
   return true;
@@ -274,3 +279,27 @@ async function loadPolicies(body = {}) {
 }
 $('#policy-add').onclick = async () => { await loadPolicies({ add: $('#policy-new').value.trim() }); $('#policy-new').value = ''; };
 $('#gear').addEventListener('click', () => loadPolicies());
+
+$('#collapse').onclick = () => $('#side').classList.remove('open');
+$('#menu').onclick = () => $('#side').classList.add('open');
+$('#model-label').onclick = () => $('#gear').click();
+async function loadProfiles(body = {}) {
+  const r = await (await api('/profile', { chat: current?.id, ...body })).json();
+  if (r.error) { $('#note').textContent = r.error; return; }
+  $('#profiles').replaceChildren(...(r.profiles || []).map((name) => {
+    const row = el('div', 'row');
+    const t = el('span'); t.textContent = `${name === r.active ? '● ' : ''}${name}`;
+    const use = el('button', '', 'Pakai'); use.type = 'button';
+    use.onclick = async () => { await loadProfiles({ use: name }); config(); };
+    const del = el('button', 'del', '×'); del.type = 'button';
+    del.onclick = () => loadProfiles({ delete: name });
+    row.append(t, use, del);
+    return row;
+  }));
+}
+$('#profile-save').onclick = async () => { await loadProfiles({ save: $('#profile-name').value.trim() }); $('#profile-name').value = ''; };
+async function loadHooks() {
+  const r = await (await api('/hooks', { chat: current?.id })).json();
+  $('#hooks').textContent = r.error || r.text || '';
+}
+$('#gear').addEventListener('click', () => { loadProfiles(); loadHooks(); });

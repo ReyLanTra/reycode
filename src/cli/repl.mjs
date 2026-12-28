@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createAgent } from '../agent.mjs';
 import { listModels } from '../api.mjs';
-import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies } from '../config.mjs';
+import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies, listProfiles, saveProfile, applyProfile, deleteProfile } from '../config.mjs';
 import { parsePolicy, formatPolicies } from '../policy.mjs';
 import { loadImage } from '../image.mjs';
 import { runTool, needsApproval } from '../tools.mjs';
@@ -150,6 +150,14 @@ export async function startRepl(cfg, once) {
       else if (cmd === '/models') await pickModel();
       else if (cmd === '/model') { if (!arg) console.log(c.gray(`Model sekarang: ${cfg.model}. Pakai /model <nama> atau /models`)); else { saveProvider(cfg, { model: arg }); console.log(c.green(cfg.model)); } }
       else if (cmd === '/plan' || cmd === '/build') cfg.mode = cmd.slice(1);
+      else if (cmd === '/hooks') console.log(agent.hooks());
+      else if (cmd === '/profile') {
+        const [sub, name] = arg.split(' ');
+        if (sub === 'save' && name) console.log(c.green(`Profil disimpan: ${saveProfile(cfg, name)}`));
+        else if (sub === 'use' && name) console.log(c.green(`Profil aktif: ${applyProfile(cfg, name)} · ${cfg.model}`));
+        else if (sub === 'delete' && name) console.log(deleteProfile(name) ? c.green('Profil dihapus') : c.gray('Profil tidak ditemukan'));
+        else console.log(listProfiles().map((n) => `${n === cfg.profile ? '● ' : '  '}${n}`).join('\n') || 'Belum ada profil. /profile save <nama>');
+      }
       else if (cmd === '/image') { pendingImages.push(loadImage(arg, cfg.workspace)); console.log(c.green(`Gambar dilampirkan (${pendingImages.length}), terkirim bersama pesan berikutnya`)); }
       else if (cmd === '/policy') {
         const [sub, n] = arg.split(' ');

@@ -11,10 +11,11 @@
   "scripts": {
     "test": "node --test",
     "package": "node scripts/package.mjs",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "prepublishOnly": "npm test"
   },
   "type": "module",
-  "version": "0.10.0-R",
+  "version": "1.0.0",
   "author": "Reyzar",
   "keywords": [
     "ai",
@@ -43,5 +44,6 @@
   "homepage": "https://github.com/ReyLanTra/reycode",
   "bugs": {
     "url": "https://github.com/ReyLanTra/reycode/issues"
-  }
+  },
+  "sideEffects": false
 }

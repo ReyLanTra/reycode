@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createAgent } from '../agent.mjs';
 import { listModels } from '../api.mjs';
-import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies } from '../config.mjs';
+import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies, listProfiles, saveProfile, applyProfile, deleteProfile } from '../config.mjs';
 import { parsePolicy, formatPolicies } from '../policy.mjs';
 import { loadImage } from '../image.mjs';
 import { getExtra, setExtra, saveSession, loadSession, listSessions, renameSession, deleteSession, exportSessionMarkdown, mcpTools, mcpStatus } from '../extra.mjs';
@@ -59,6 +59,14 @@ export function startTui(cfg) {
       if (!st.length) return log('Tambahkan "mcp" di ~/.reycode/extra.json, lalu /mcp reload');
       st.forEach((x) => log(x.ok ? `${x.name}: ${x.tools} tool` : `${x.name}: GAGAL ${x.error}`));
     },
+    '/hooks': () => log(agent.hooks()),
+    '/profile': (a) => {
+      const [sub, name] = a.split(' ');
+      if (sub === 'save' && name) log(`Profil disimpan: ${saveProfile(cfg, name)}`);
+      else if (sub === 'use' && name) log(`Profil aktif: ${applyProfile(cfg, name)} · ${cfg.model}`);
+      else if (sub === 'delete' && name) log(deleteProfile(name) ? 'Profil dihapus' : 'Profil tidak ditemukan');
+      else log(listProfiles().map((n) => `${n === cfg.profile ? '● ' : '  '}${n}`).join('\n') || 'Belum ada profil. /profile save <nama>');
+    },
     '/image': (a) => { pendingImages.push(loadImage(a, cfg.workspace)); log(`Gambar dilampirkan (${pendingImages.length}), terkirim bersama pesan berikutnya`); },
     '/policy': (a) => {
       const [sub, n] = a.split(' ');
@@ -94,7 +102,8 @@ export function startTui(cfg) {
     '/exit': () => quit(),
   };
 
-  const panel = bg(30, 30, 34);
+  const panel = bg(28, 28, 28); const sidePanel = bg(22, 22, 22); let tick = 0;
+  setInterval(() => { if (abort) { tick++; draw(); } }, 120).unref?.();
   const matches = () => Object.keys(CMD).filter((k) => k.includes(editor.text));
 
   function draw() {
@@ -114,7 +123,7 @@ export function startTui(cfg) {
     const withCursor = [...masked.slice(0, editor.cursor), '█', ...masked.slice(editor.cursor)].join('');
     const inputRows = editor.text
       ? withCursor.split('\n').flatMap((l) => wrap(l, bw - 5)).slice(-6)
-      : [c.gray('█ Tanya apa saja...')];
+      : [c.gray('█ Ask anything...  "Perbaiki TODO di codebase"')];
     const argLines = ask ? (ask.preview || approvalText(ask.name, ask.args)).split('\n').flatMap((l) => wrap(l, bw - 5)) : [];
     const argView = Math.max(3, Math.min(argLines.length, H - 12));
     if (ask) ask.off = Math.max(0, Math.min(ask.off || 0, argLines.length - argView));
@@ -123,16 +132,17 @@ export function startTui(cfg) {
          ...argLines.slice(ask.off, ask.off + argView).map((l) => row(ask.preview && l.startsWith('+ ') ? c.green(l) : ask.preview && l.startsWith('- ') ? c.red(l) : l)),
          ...(argLines.length > argView ? [row(c.gray(`PgUp/PgDn lihat argumen (${ask.off + 1}-${Math.min(argLines.length, ask.off + argView)}/${argLines.length})`))] : []),
          row(), row('y sekali   a selalu (aksi sama persis)   n tolak'), row()]
-      : [row(), ...inputRows.map(row), row(), row(`${color(cfg.mode === 'plan' ? 'Plan' : 'Build')}  ${cfg.model.slice(0, 30)} ${c.gray(host.slice(0, Math.max(0, bw - 45)))}`), row()];
+      : [row(), ...inputRows.map(row), row(), row(`${color('●')} ${color(cfg.mode === 'plan' ? 'Plan' : 'Build')} ${c.gray('·')} ${cfg.model.slice(0, 30)} ${c.gray('· ' + host.slice(0, Math.max(0, bw - 48)))}${cfg.profile ? c.gray(' · profil ' + cfg.profile) : ''}`), row()];
     const slash = !pal && editor.text.startsWith('/') && !editor.text.includes(' ') && !editor.text.includes('\n') ? matches().slice(0, 6).map((k) => row(c.violet(k))) : [];
-    const keys = `${abort ? '■■□ ctrl+c hentikan   ' : ''}tab mode   ctrl+p perintah`;
+    const spin = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'[tick % 10];
+    const keys = abort ? `${spin} bekerja...   ctrl+c hentikan` : 'tab agents   ctrl+p commands   ↑↓ riwayat';
     const bottom = [...slash, ...boxed, ' '.repeat(Math.max(0, bw - keys.length)) + c.gray(keys)].map((l) => left + l);
-    const foot = '  ' + pad(c.gray(agent.dir.slice(-(W - 16))), W - 10) + c.gray('0.10R');
+    const foot = '  ' + pad(c.gray(agent.dir.slice(-(W - 30))), W - 24) + c.gray(`±${agent.contextEstimate} tok  `) + c.gray('1.0');
 
     let view;
     if (home) {
       const logo = ['█▀█ █▀▀ █▄█ █▀▀ █▀█ █▀▄ █▀▀', '█▀▄ ██▄  █  █▄▄ █▄█ █▄▀ ██▄'].map((l) => ' '.repeat(Math.max(0, (W - 28) >> 1)) + c.gray(l.slice(0, 12)) + c.bold(l.slice(12)));
-      const tip = ' '.repeat(Math.max(0, (W - 46) >> 1)) + c.violet('● Tip ') + c.gray('ketik /theme untuk mengganti warna');
+      const tip = ' '.repeat(Math.max(0, (W - 62) >> 1)) + c.violet('● Tip ') + c.gray('ketik /help untuk perintah, /theme untuk warna, Tab untuk Plan/Build');
       const top = Math.max(0, (H - logo.length - bottom.length - 5) >> 1);
       view = [...Array(top).fill(''), ...logo, '', ...bottom, '', tip];
       while (view.length < H - 2) view.push('');
@@ -151,8 +161,16 @@ export function startTui(cfg) {
       view = [...view.map((l) => '  ' + l), '', ...bottom];
     }
     if (side) {
-      const info = ['', c.bold('ReyCode'), '', c.bold('Konteks'), c.gray(`± ${agent.contextEstimate} token (estimasi)`), '', c.bold('Provider'), c.gray(host.slice(0, side - 4)), '', c.bold('MCP'), c.gray(Object.keys(getExtra().mcp).join(', ').slice(0, side - 4) || 'tidak ada')];
-      view = view.map((l, i) => pad(l, W - side) + panel(pad('  ' + (info[i] || ''), side)));
+      const pct = Math.min(100, Math.round(agent.contextEstimate / (cfg.contextLimit || 60000) * 100));
+      const info = ['', c.bold('ReyCode'), c.gray(agent.dir.split('/').at(-1) || agent.dir), '',
+        c.bold('Context'), c.gray(`± ${agent.contextEstimate} tokens`), c.gray(`${pct}% used`),
+        c.gray(agent.cost().split('\n').at(-1).slice(0, side - 4)), '',
+        c.bold('Agent'), c.gray(`${cfg.mode === 'plan' ? 'Plan' : 'Build'} · ${cfg.model}`.slice(0, side - 4)),
+        c.gray(host.slice(0, side - 4)), '',
+        c.bold('MCP'), c.gray(Object.keys(getExtra().mcp).join(', ').slice(0, side - 4) || 'tidak ada'), '',
+        c.bold('Profil'), c.gray(cfg.profile || '(default)'), '',
+        c.bold('Checkpoint'), c.gray(`${agent.checkpoints().length} tersimpan`)];
+      view = view.map((l, i) => pad(l, W - side) + sidePanel(pad('  ' + (info[i] || ''), side)));
     }
     process.stdout.write('\x1b[H' + [...view.slice(0, H - 2), foot].map((l) => l + '\x1b[K').join('\n') + '\x1b[J');
   }
@@ -167,7 +185,7 @@ export function startTui(cfg) {
         images,
         signal: abort.signal,
         onText: (t) => { md.push(t); draw(); },
-        onTool: (n, a) => { md.end(); log(c.gray(`⚙ ${n} ${JSON.stringify(a).slice(0, 120)}`)); draw(); },
+        onTool: (n, a) => { md.end(); log(c.gray(`◆ ${n} `) + c.gray(JSON.stringify(a).slice(0, 110))); draw(); },
         onResult: (r) => { log(c.gray('  └ ' + r.split('\n')[0].slice(0, 100))); draw(); },
         onUsage: (u) => { if (u.total_tokens) log(c.gray(`  ${u.total_tokens} token`)); },
         onNotice: (t) => log(c.yellow(t)),

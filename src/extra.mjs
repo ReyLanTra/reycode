@@ -102,7 +102,7 @@ export async function mcpTools(force = false) {
     try {
       const s = connect(c);
       procs.push(s.proc);
-      await s.call('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'reycode', version: '0.10R' } });
+      await s.call('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'reycode', version: '1.0' } });
       s.post({ method: 'notifications/initialized' });
       const list = (await s.call('tools/list', {})).tools || [];
       for (const t of list) {

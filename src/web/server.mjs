@@ -6,7 +6,7 @@ import { exec } from 'node:child_process';
 import { getExtra, setExtra, saveSession, loadSession, listSessions, deleteSession, renameSession } from '../extra.mjs';
 import { createAgent } from '../agent.mjs';
 import { listModels } from '../api.mjs';
-import { ROOT, PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies } from '../config.mjs';
+import { ROOT, PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies, listProfiles, saveProfile, applyProfile, deleteProfile } from '../config.mjs';
 import { parsePolicy, formatPolicies } from '../policy.mjs';
 import { validDataUrl } from '../image.mjs';
 
@@ -90,6 +90,16 @@ export function startWeb(cfg, port) {
           if (body.remove !== undefined) savePolicies(target, (target.policies || []).filter((_, i) => i !== body.remove));
           cfg.policies = [...(target.policies || [])];
           return res.end(JSON.stringify({ text: formatPolicies(target.policies), policies: target.policies || [] }));
+        } catch (e) { return res.end(JSON.stringify({ error: e.message })); }
+      }
+      if (req.url === '/profile' || req.url === '/hooks') {
+        const chat = getChat(body.chat || 'default');
+        try {
+          if (req.url === '/hooks') return res.end(JSON.stringify({ text: chat.agent.hooks() }));
+          if (body.save) saveProfile(chat.cfg, body.save);
+          if (body.use) applyProfile(chat.cfg, body.use);
+          if (body.delete) deleteProfile(body.delete);
+          return res.end(JSON.stringify({ profiles: listProfiles(), active: chat.cfg.profile, model: chat.cfg.model }));
         } catch (e) { return res.end(JSON.stringify({ error: e.message })); }
       }
       if (req.url === '/delete-session') { chats.delete(body.id); return res.end(JSON.stringify({ ok: deleteSession(body.id) })); }

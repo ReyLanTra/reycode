@@ -22,8 +22,8 @@ test('teks approval tidak dipotong', () => {
 test('parseArgs mode dasar', () => {
   assert.equal(parseArgs([]).mode, 'choose');
   assert.equal(parseArgs(['cli']).mode, 'cli');
-  assert.deepEqual(parseArgs(['web', '--port', '5000']), { mode: 'web', port: 5000 });
-  assert.deepEqual(parseArgs(['--port=5001', 'web']), { mode: 'web', port: 5001 });
+  assert.deepEqual(parseArgs(['web', '--port', '5000']), { mode: 'web', port: 5000, profile: null });
+  assert.deepEqual(parseArgs(['--port=5001', 'web']), { mode: 'web', port: 5001, profile: null });
   assert.equal(parseArgs(['jelaskan', 'proyek', 'ini']).prompt, 'jelaskan proyek ini');
   assert.equal(parseArgs(['--help']).mode, 'help');
   assert.equal(parseArgs(['--version']).mode, 'version');

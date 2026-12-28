@@ -2,27 +2,57 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ReyCode</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<aside id="side"><strong>ReyCode <small>0.10R</small></strong><button id="new">Obrolan baru</button><input id="search" placeholder="Cari sesi..." aria-label="Cari sesi"><nav id="list"></nav></aside>
+<aside id="side">
+  <div class="side-top">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 17V7h6a4 4 0 0 1 0 8H4m6 0 5 5"/></svg></span>
+    <button id="collapse" class="icon-btn" aria-label="Tutup sidebar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg></button>
+  </div>
+  <button id="new" class="side-item"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Obrolan baru</button>
+  <div class="side-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" placeholder="Cari obrolan" aria-label="Cari sesi"></div>
+  <div class="side-label">Terbaru</div>
+  <nav id="list"></nav>
+  <div class="side-bottom">
+    <span class="avatar">R</span>
+    <span class="side-user">ReyCode<small>Versi 1.0 · lokal</small></span>
+    <button id="gear" class="icon-btn" aria-label="Pengaturan"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></svg></button>
+  </div>
+</aside>
 <main>
-<header><button id="menu" aria-label="Menu">☰</button><span>ReyCode</span><select id="mode" aria-label="Mode"><option value="build">Build</option><option value="plan">Plan</option></select><button id="gear">Pengaturan</button></header>
+<header>
+  <button id="menu" class="icon-btn" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button id="model-label" class="model-label" title="Pengaturan provider">ReyCode 1.0<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+  <span class="spacer"></span>
+  <select id="mode" aria-label="Mode"><option value="build">Build</option><option value="plan">Plan</option></select>
+</header>
 <section id="log"></section>
-<footer><div id="attached"></div><div class="composer"><label class="attach" title="Lampirkan gambar">🖼<input id="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label><textarea id="input" rows="1" placeholder="Tanya atau beri tugas ke ReyCode"></textarea><button id="send">Kirim</button></div>
-<small>Periksa setiap perintah sebelum mengizinkannya.</small></footer>
+<footer>
+  <div id="attached"></div>
+  <div class="composer">
+    <label class="attach" title="Lampirkan gambar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg><input id="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
+    <textarea id="input" rows="1" placeholder="Tanya apa saja"></textarea>
+    <button id="send" aria-label="Kirim"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+  </div>
+  <small>ReyCode bisa membuat kesalahan. Periksa setiap perintah sebelum mengizinkannya.</small>
+</footer>
 </main>
-<dialog id="dlg"><h3>Provider AI</h3>
+<dialog id="dlg"><h3>Pengaturan</h3>
 <label>Preset<select id="preset"><option value="">Kustom</option></select></label>
 <label>Base URL<input id="url"></label>
 <label>API key<input id="key" type="password"></label>
 <label>Model<input id="model" list="models"></label><datalist id="models"></datalist>
 <label>Kepribadian AI<textarea id="persona" rows="2"></textarea></label>
 <label>Skill kustom<textarea id="skills" rows="4"></textarea></label>
+<h3>Profil config</h3>
+<div id="profiles"></div>
+<label>Nama profil<input id="profile-name" placeholder="kerja"></label>
+<button id="profile-save" type="button">Simpan profil</button>
 <h3>Provider cadangan (fallback)</h3>
 <div id="fallbacks"></div>
 <label>Base URL cadangan<input id="fb-url" placeholder="https://api.groq.com/openai/v1"></label>
 <label>Model cadangan<input id="fb-model"></label>
 <label>API key cadangan<input id="fb-key" type="password"></label>
 <button id="fb-add" type="button">Tambah fallback</button>
-<h3>Git, checkpoint & biaya</h3>
+<h3>Git, checkpoint &amp; biaya</h3>
 <pre id="gitinfo"></pre>
 <button id="git-refresh" type="button">Status git</button>
 <button id="git-commit" type="button">Commit semua perubahan</button>
@@ -37,6 +67,8 @@
 <pre id="policies"></pre>
 <label>Kebijakan baru (allow|deny tool pola)<input id="policy-new" placeholder="allow run_command npm test*"></label>
 <button id="policy-add" type="button">Tambah kebijakan</button>
+<h3>Hooks plugin</h3>
+<pre id="hooks"></pre>
 <p id="note"></p>
 <button id="save">Simpan</button> <button id="load">Muat daftar model</button> <button id="close">Tutup</button></dialog>
 <script src="app.js"></script>

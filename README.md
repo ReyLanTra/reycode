@@ -8,7 +8,7 @@ gateway sejenisnya).
 ReyCode bekerja langsung di folder proyekmu, menunjukkan diff sebelum
 mengedit, meminta izin untuk aksi berisiko, dan tidak menginstal apa
 pun selain Node.js. Seluruhnya JavaScript murni (ESM, Node ≥18)
-dengan 50 test bawaan.
+dengan 53 test bawaan.
 
 > 🇮🇩 ReyCode dibuat oleh [Reyzar](https://github.com/ReyLanTra) dan
 > dikembangkan terbuka. Panduan cepat bahasa Indonesia ada di
@@ -59,6 +59,11 @@ dengan 50 test bawaan.
   pratinjau tersamar.
 - **Vision**: `/image <path>` di CLI/TUI atau tombol lampiran di web
   (PNG/JPEG/GIF/WebP, maks 5 MB).
+- **Hooks plugin**: perintahmu sendiri sebelum/sesudah tool
+  (`~/.reycode/hooks.json`), misalnya lint sebelum edit dan format
+  sesudah tulis; `preTool` yang gagal memblokir tool.
+- **Profil config**: `/profile save kerja`, lalu
+  `reycode --profile kerja` untuk potret provider/model/mode/policy.
 - **Integrasi git**: `/git`, `/commit [pesan]` dengan saran pesan
   commit otomatis, tool `git_status`/`git_diff` untuk agent.
 
@@ -66,7 +71,14 @@ dengan 50 test bawaan.
 
 Syarat: **Node.js ≥18**. Tidak ada dependency lain.
 
-### Dari GitHub (disarankan)
+### Dari npm
+
+```bash
+npm install -g reycode
+reycode --version
+```
+
+### Dari GitHub
 
 ```bash
 git clone https://github.com/ReyLanTra/reycode.git
@@ -119,6 +131,7 @@ lain saat base URL diganti.
 | `/connect` · `/provider` · `/url` · `/key` · `/model` · `/models` | Atur provider dan model |
 | `/fallback` | Provider cadangan: `list`/`add`/`remove`/`clear` |
 | `/policy` · `/image <path>` | Kebijakan approval / lampirkan gambar |
+| `/profile` · `/hooks` | Profil config / daftar hooks plugin | Kebijakan approval / lampirkan gambar |
 | `/git` · `/commit [pesan]` | Status git / commit semua perubahan |
 | `/checkpoints` · `/restore [nomor]` | Daftar / pulihkan checkpoint |
 | `/undo` · `/redo` | Urungkan / terapkan lagi perubahan file |
@@ -172,6 +185,20 @@ File di `~/.reycode/`: `config.json` (provider, fallback, harga),
 `extra.json` (persona, skill, tema, MCP), `sessions/`,
 `checkpoints/`.
 
+### Contoh hooks
+
+`~/.reycode/hooks.json`:
+
+```json
+{
+  "preTool": [{ "match": "edit_file", "command": "npm run lint --silent" }],
+  "postTool": [{ "match": "write_file", "command": "npx prettier --write $REYCODE_PATH" }]
+}
+```
+
+Variabel: `REYCODE_TOOL`, `REYCODE_PATH`, `REYCODE_ARGS_JSON`,
+`REYCODE_RESULT`. Event lain: `onStart`, `onEnd`.
+
 ### Contoh MCP
 
 `~/.reycode/extra.json`:
@@ -194,7 +221,7 @@ Lalu `/mcp reload`. Tool MCP selalu lewat approval.
 ## Pengembangan
 
 ```bash
-npm test           # 50 test bawaan Node, tanpa dependency
+npm test           # 53 test bawaan Node, tanpa dependency
 npm run package    # tarball rilis + checksum di dist/
 npm run pack:check # cek isi paket npm sebelum publish
 ```
@@ -205,9 +232,9 @@ Struktur: `reycode.mjs` (entry), `src/agent.mjs` (loop agent),
 biaya), `src/webtool.mjs` (web + SSRF), `src/extra.mjs` (sesi/MCP),
 `src/cli/` (TUI/REPL), `src/web/` + `web/` (web lokal), `test/`.
 
-Rencana berikutnya (detail di
-[docs/AUDIT-DAN-ROADMAP.md](docs/AUDIT-DAN-ROADMAP.md)): v1.0 npm
-publish, hooks plugin, profil config, uji Windows/macOS. Panduan menerbitkan: [PUBLISHING.md](PUBLISHING.md).
+Detail perjalanan versi ada di
+[docs/AUDIT-DAN-ROADMAP.md](docs/AUDIT-DAN-ROADMAP.md) dan
+[CHANGELOG.md](CHANGELOG.md). Panduan menerbitkan: [PUBLISHING.md](PUBLISHING.md).
 
 ## Panduan cepat (Bahasa Indonesia)
 

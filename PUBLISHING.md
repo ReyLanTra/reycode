@@ -7,26 +7,27 @@
 
 Pengguna memasang dari tarball:
 
-    tar -xzf reycode-0.8.0-R.tar.gz
+    tar -xzf reycode-1.0.0.tar.gz
     cd reycode && npm link
 
 ## npm publish (butuh akun npm pemilik)
 
-1. Cek nama masih tersedia: `npm view reycode`
+Paket sudah siap: versi `1.0.0`, field `files` bersih,
+`prepublishOnly` menjalankan test, dan instalasi global dari tarball
+sudah diuji (`npm install -g <tarball>` lalu `reycode --version`).
+Pencarian web 2026-12-28 tidak menemukan paket `reycode` di npm,
+tetapi ketersediaan nama hanya pasti lewat registry:
+
+1. `npm view reycode` — error 404 berarti nama tersedia.
    Bila sudah dipakai orang, pakai nama scoped, misalnya
    `@<username-npm>/reycode` (ubah `name` di package.json;
-   perintah `reycode` tetap sama karena dari field `bin`).
-2. Pastikan `.env` tidak ada di folder ini dan `npm run pack:check`
-   hanya menampilkan file yang memang mau diterbitkan
-   (field `files` di package.json yang menentukan).
-3. Naikkan `version` di package.json (semver, tanpa akhiran `-R`
-   untuk rilis publik, mis. `0.8.0`).
-4. `npm login` lalu `npm publish`.
-
-Catatan: versi `0.8.0-R` adalah prerelease menurut semver;
-`npm publish` akan menerbitkannya dengan tag `latest` kecuali
-diberi `--tag next`. Untuk rilis pertama ke publik lebih bersih
-memakai `0.8.0` atau langsung `1.0.0` setelah masa coba.
+   perintah `reycode` tetap sama karena dari field `bin`, tetapi
+   instalasinya menjadi `npm install -g @<username-npm>/reycode`).
+2. `npm login` dengan akun pemilik.
+3. `npm publish` — sesudah ini siapa pun bisa
+   `npm install -g reycode`.
+4. Rilis berikutnya: naikkan `version`, perbarui CHANGELOG,
+   `npm publish`, lalu buat GitHub Release dengan tarball.
 
 ## Binary tunggal
 
