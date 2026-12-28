@@ -1,0 +1,47 @@
+{
+  "bin": {
+    "reycode": "./reycode.mjs"
+  },
+  "description": "AI coding agent CLI tanpa dependency: TUI, REPL, dan web lokal untuk API kompatibel OpenAI",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "name": "reycode",
+  "scripts": {
+    "test": "node --test",
+    "package": "node scripts/package.mjs",
+    "pack:check": "npm pack --dry-run"
+  },
+  "type": "module",
+  "version": "0.9.0-R",
+  "author": "Reyzar",
+  "keywords": [
+    "ai",
+    "agent",
+    "cli",
+    "coding-agent",
+    "llm",
+    "tui"
+  ],
+  "files": [
+    "reycode.mjs",
+    "src",
+    "web",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    ".env.example"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ReyLanTra/reycode.git"
+  },
+  "homepage": "https://github.com/ReyLanTra/reycode",
+  "bugs": {
+    "url": "https://github.com/ReyLanTra/reycode/issues"
+  }
+}

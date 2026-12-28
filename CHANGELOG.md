@@ -1,0 +1,130 @@
+# Changelog
+
+Semua perubahan penting ReyCode dicatat di sini. Format versi memakai
+akhiran `-R` selama masa pengembangan pribadi (0.4R–0.9R).
+
+## 0.9R — 2026-12-28
+
+Rilis open source pertama di GitHub.
+
+- **Integrasi git**: branch + file berubah masuk konteks agent (dengan
+  peringatan bila branch utama kotor), tool `git_status`/`git_diff`
+  baca-saja, perintah `/git` dan `/commit [pesan]` dengan saran pesan
+  commit otomatis dari jenis file yang berubah.
+- **Checkpoint per tugas**: sebelum agent bekerja di mode Build, folder
+  aktif di-snapshot ke `~/.reycode/checkpoints` (menghormati
+  `.gitignore`, maks 2.000 file/100 MB, 10 checkpoint terakhir per
+  folder). `/checkpoints` untuk daftar, `/restore [nomor]` untuk
+  memulihkan semuanya sekaligus termasuk menghapus file yang dibuat
+  sesudahnya.
+- **Auto-test setelah edit**: perintah test proyek dideteksi otomatis
+  (npm, go, cargo, pytest, make). Bila ada perubahan file, ReyCode
+  menawarkan menjalankannya lewat approval; bila gagal, output-nya
+  masuk konteks dan agent dapat satu ronde perbaikan. Matikan dengan
+  `REYCODE_AUTO_TEST=off`.
+- **Catatan biaya**: pemakaian token dicatat per provider/model
+  (termasuk fallback), `/cost` menampilkan total dan estimasi biaya,
+  harga per 1 juta token diisi pengguna lewat `/price set` karena harga
+  provider berubah-ubah dan tidak ditebak.
+- Web: panel git/checkpoint/biaya di Pengaturan.
+- 46 test lolos.
+
+## 0.8R — 2026-12-28
+
+- **Fallback multi-provider**: bila provider utama gagal (jaringan,
+  timeout, 401/403, 429, 5xx) sebelum ada teks terkirim, ReyCode lanjut
+  ke provider cadangan dan memberitahu pengguna. Kegagalan di tengah
+  stream tidak di-fallback agar jawaban tidak dobel. Atur lewat
+  `/fallback` di CLI/TUI atau Pengaturan di web; key cadangan tidak
+  pernah ditampilkan kembali.
+- **Tool web bawaan**: `web_search` dan `web_fetch` dengan guard SSRF
+  (alamat privat/lokal, `169.254.169.254`, dan redirect ke sana
+  ditolak; hasil DNS dicek). Selalu minta izin karena akses jaringan
+  keluar. Catatan jujur: masih ada celah kecil DNS-rebinding
+  (TOCTOU) antara cek dan fetch.
+- **Paket rilis**: `npm run package` menghasilkan tarball + checksum
+  SHA-256 di `dist/`, isi `npm pack` diverifikasi bersih, panduan
+  publish di `PUBLISHING.md`. Binary tunggal ditunda agar tetap
+  zero-dependency.
+- 42 test lolos, tarball diuji pasang dari nol.
+
+## 0.7R — 2026-12-28
+
+- **Editor input TUI beneran**: riwayat panah atas/bawah (draft tidak
+  hilang), edit kursor kiri/kanan, Home/End, Ctrl+W/A/E/U, paste
+  multi-baris lewat bracketed paste (tidak ke-submit di tengah),
+  Alt+Enter untuk baris baru, lebar Unicode benar untuk CJK/emoji.
+- **Kelola sesi**: `/sessions <kata>` mencari isi sesi, `/rename`,
+  `/delete-session`, `/export` ke Markdown; di web ada kotak cari,
+  tombol hapus, dan klik dua kali untuk ganti judul. Format sesi lama
+  tetap terbaca.
+- **MCP matang**: config mendukung `env` dan `cwd`, `/mcp reload`
+  tanpa restart (otomatis reload bila config berubah), error server
+  ditampilkan jelas. Server MCP yang gagal start tidak lagi membuat
+  pengguna menunggu timeout 30 detik.
+- **Web per chat**: mode Plan/Build dan model melekat per chat, tidak
+  bocor ke chat lain.
+- 34 test lolos, TUI diverifikasi di terminal PTY asli.
+
+## 0.6R — 2026-12-28
+
+- **Agent bekerja di folder pengguna**: menjalankan `reycode` di folder
+  proyek langsung mengedit di sana; `response/<proyek>` hanya untuk
+  proyek baru yang diminta eksplisit (`new_project`, `use_workspace`,
+  `/cd` untuk pindah).
+- **Konteks proyek otomatis**: struktur folder dibaca tiap pesan,
+  instruksi `REYCODE.md`/`AGENTS.md` dimuat.
+- **`.gitignore` dihormati** di list/search/approval baca dan struktur
+  proyek; `.git/` dan `node_modules/` selalu disembunyikan.
+- **Diff preview sebelum edit disetujui** (merah/hijau) untuk
+  `write_file`, `edit_file`, `delete_file` di REPL, TUI, dan web.
+- **Undo/redo per sesi** (`/undo`, `/redo`), terisolasi antar agent.
+- **Compaction konteks otomatis** melewati batas token estimasi
+  (`REYCODE_CONTEXT_LIMIT`, default ±60.000), dengan label jujur antara
+  angka provider dan estimasi.
+- 28 test lolos, uji ujung-ke-ujung dengan provider mock.
+
+## 0.5R — 2026-12-28
+
+Fondasi + keamanan, hasil audit menyeluruh atas 0.4R.
+
+- **Test suite** bawaan Node (`npm test`), 20 test: streaming API,
+  tools, approval, parsing CLI, agent loop.
+- **Approval jujur**: argumen ditampilkan utuh (TUI bisa digulir
+  PgUp/PgDn), pilihan "selalu" hanya berlaku untuk aksi yang sama
+  persis, bukan per nama tool.
+- **Guard symlink** untuk write/edit/delete/mkdir agar tidak bisa
+  keluar folder proyek.
+- `read_file` maks 2 MB dan menolak file biner; file rahasia (`.env`,
+  `*.pem`, `*.key`, kredensial) tidak dibaca otomatis dan dilewati
+  search.
+- **API tahan banting**: timeout respons + stream idle, retry terbatas
+  (maks 2) untuk jaringan/429/5xx, tidak retry untuk 401, nama
+  tool-call yang dikirim per potongan dirakit benar, token usage
+  diteruskan ke UI.
+- **Parsing CLI tegas**: `reycode`, `reycode cli`, `reycode web
+  --port`, prompt sekali jalan, `--help`, `--version`; flag tidak
+  dikenal menghasilkan error.
+- Header keamanan web (CSP, nosniff, referrer policy, no-store),
+  sesi tetap disimpan walau error di tengah, `.env.example`, LICENSE
+  MIT.
+
+## 0.4R — versi awal
+
+Versi pertama ReyCode sebelum audit:
+
+- AI coding agent CLI Node.js ≥18, ESM, tanpa dependency.
+- Tiga permukaan: TUI terminal, REPL, dan web lokal.
+- Provider API kompatibel format OpenAI dengan streaming dan tool
+  calling.
+- Mode Plan/Build dengan approval tool.
+- Sesi, persona, dan skill di `~/.reycode`.
+- Klien MCP (stdio) dan sub-agent riset baca-saja.
+- Penulisan dikunci ke `response/<nama-proyek>`.
+
+Kekurangan yang ditemukan audit dan diperbaiki bertahap di 0.5R–0.9R:
+belum bisa mengedit proyek yang sudah ada, approval memotong argumen,
+"selalu" berlaku per nama tool, belum ada test, guard bisa ditembus
+symlink, belum ada batas konteks, undo global dan rapuh, API tanpa
+timeout/retry, MCP di-cache selamanya tanpa `env`/`cwd`, web berbagi
+state antar chat, dan parsing CLI longgar.
