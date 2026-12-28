@@ -4,7 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const HOME = path.join(os.homedir(), '.reycode');
+// HOME dihormati lebih dulu: di Windows os.homedir() mengabaikannya,
+// dan test memakai HOME sementara agar tidak menyentuh config asli.
+export const HOME = path.join(process.env.HOME || os.homedir(), '.reycode');
 const FILE = path.join(HOME, 'config.json');
 
 export const PRESETS = {

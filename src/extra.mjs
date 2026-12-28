@@ -63,8 +63,18 @@ export function exportSessionMarkdown(id) {
 // "mcp": {"nama": {"command": "npx", "args": [...], "env": {...}, "cwd": "..."}}
 let cache = null; // {key, tools, status, procs}
 function connect({ command, args = [], env = {}, cwd }) {
-  const p = spawn(command, args, {
-    shell: process.platform === 'win32',
+  // Windows: perintah .cmd (npx dll) butuh shell; argumen dikutip
+  // sendiri agar tidak kena peringatan DEP0190 Node.
+  const win = process.platform === 'win32';
+  const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
+  const p = win
+    ? spawn([command, ...args.map(quote)].join(' '), {
+    shell: true,
+    stdio: ['pipe', 'pipe', 'pipe'],
+    env: { ...process.env, ...env },
+    ...(cwd && { cwd }),
+  })
+    : spawn(command, args, {
     stdio: ['pipe', 'pipe', 'pipe'],
     env: { ...process.env, ...env },
     ...(cwd && { cwd }),

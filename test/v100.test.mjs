@@ -16,8 +16,8 @@ test('hooks: preTool memblokir, postTool jalan, env terisi', async () => {
   const dir = tmp();
   fs.mkdirSync(path.join(process.env.HOME, '.reycode'), { recursive: true });
   fs.writeFileSync(path.join(process.env.HOME, '.reycode', 'hooks.json'), JSON.stringify({
-    preTool: [{ match: 'delete_file', command: 'echo jangan hapus; exit 1' }],
-    postTool: [{ match: 'write_file', command: 'echo "sesudah $REYCODE_TOOL $REYCODE_PATH" >> hook.log' }],
+    preTool: [{ match: 'delete_file', command: 'node -e "console.log(\'jangan hapus\');process.exit(1)"' }],
+    postTool: [{ match: 'write_file', command: 'node -e "require(\'fs\').appendFileSync(\'hook.log\',\'sesudah \'+process.env.REYCODE_TOOL+\' \'+process.env.REYCODE_PATH)"' }],
   }));
   assert.match(formatHooks(), /preTool \[delete_file\]/);
   const blocked = await runHooks('preTool', { tool: 'delete_file', args: { path: 'x' }, cwd: dir });
@@ -48,7 +48,7 @@ test('profil: simpan, pakai, daftar, hapus, --profile', () => {
 test('agent: hook preTool benar-benar memblokir tool', async () => {
   const dir = tmp();
   fs.writeFileSync(path.join(process.env.HOME, '.reycode', 'hooks.json'), JSON.stringify({
-    preTool: [{ match: 'write_file', command: 'exit 1' }],
+    preTool: [{ match: 'write_file', command: 'node -e "process.exit(1)"' }],
   }));
   const sse = (obj) => new Response(`data: ${JSON.stringify(obj)}\n`, { headers: { 'content-type': 'text/event-stream' } });
   let calls = 0;
