@@ -13,7 +13,7 @@ try {
 if (parsed.mode === 'help') {
   console.log(HELP);
 } else if (parsed.mode === 'version') {
-  console.log('ReyCode 0.9R');
+  console.log('ReyCode 0.10R');
 } else {
   const cfg = loadConfig();
   const { startRepl, chooseMode } = await import('./src/cli/repl.mjs');

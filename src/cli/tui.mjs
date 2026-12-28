@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createAgent } from '../agent.mjs';
 import { listModels } from '../api.mjs';
-import { PRESETS, saveProvider, saveFallbacks, savePrices } from '../config.mjs';
+import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies } from '../config.mjs';
+import { parsePolicy, formatPolicies } from '../policy.mjs';
+import { loadImage } from '../image.mjs';
 import { getExtra, setExtra, saveSession, loadSession, listSessions, renameSession, deleteSession, exportSessionMarkdown, mcpTools, mcpStatus } from '../extra.mjs';
 import { c, bg, THEMES, setTheme, stringWidth, charWidth } from './ui.mjs';
 import { createEditor } from './input.mjs';
@@ -29,6 +31,7 @@ export function startTui(cfg) {
   const agent = createAgent(cfg), always = new Set();
   let lines = [], scroll = 0, abort = null, ask = null, id = Date.now(), found = [], pal = null;
   const editor = createEditor();
+  let pendingImages = [];
   setTheme(getExtra().theme);
   const log = (s = '') => String(s).split('\n').forEach((l) => lines.push(l));
   const CMD = {
@@ -55,6 +58,14 @@ export function startTui(cfg) {
       const st = mcpStatus();
       if (!st.length) return log('Tambahkan "mcp" di ~/.reycode/extra.json, lalu /mcp reload');
       st.forEach((x) => log(x.ok ? `${x.name}: ${x.tools} tool` : `${x.name}: GAGAL ${x.error}`));
+    },
+    '/image': (a) => { pendingImages.push(loadImage(a, cfg.workspace)); log(`Gambar dilampirkan (${pendingImages.length}), terkirim bersama pesan berikutnya`); },
+    '/policy': (a) => {
+      const [sub, n] = a.split(' ');
+      if (sub === 'remove') { savePolicies(cfg, (cfg.policies || []).filter((_, i) => i !== Number(n) - 1)); log('Kebijakan dihapus'); }
+      else if (sub === 'clear') { savePolicies(cfg, []); log('Semua kebijakan dihapus'); }
+      else if (sub === 'allow' || sub === 'deny') { savePolicies(cfg, [...(cfg.policies || []), parsePolicy(a)]); log('Kebijakan disimpan'); }
+      else log(formatPolicies(cfg.policies));
     },
     '/git': async () => log(await agent.git()),
     '/commit': async (a) => log(await agent.commit(a)),
@@ -116,7 +127,7 @@ export function startTui(cfg) {
     const slash = !pal && editor.text.startsWith('/') && !editor.text.includes(' ') && !editor.text.includes('\n') ? matches().slice(0, 6).map((k) => row(c.violet(k))) : [];
     const keys = `${abort ? '■■□ ctrl+c hentikan   ' : ''}tab mode   ctrl+p perintah`;
     const bottom = [...slash, ...boxed, ' '.repeat(Math.max(0, bw - keys.length)) + c.gray(keys)].map((l) => left + l);
-    const foot = '  ' + pad(c.gray(agent.dir.slice(-(W - 16))), W - 10) + c.gray('0.9R');
+    const foot = '  ' + pad(c.gray(agent.dir.slice(-(W - 16))), W - 10) + c.gray('0.10R');
 
     let view;
     if (home) {
@@ -151,7 +162,9 @@ export function startTui(cfg) {
     log(`\n${c.violet('┃')}\n${c.violet('┃')}  ${text}\n${c.violet('┃')}\n`);
     const md = createRenderer(log);
     try {
+      const images = pendingImages; pendingImages = [];
       await agent.send(text, {
+        images,
         signal: abort.signal,
         onText: (t) => { md.push(t); draw(); },
         onTool: (n, a) => { md.end(); log(c.gray(`⚙ ${n} ${JSON.stringify(a).slice(0, 120)}`)); draw(); },

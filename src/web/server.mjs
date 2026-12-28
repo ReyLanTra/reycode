@@ -6,7 +6,9 @@ import { exec } from 'node:child_process';
 import { getExtra, setExtra, saveSession, loadSession, listSessions, deleteSession, renameSession } from '../extra.mjs';
 import { createAgent } from '../agent.mjs';
 import { listModels } from '../api.mjs';
-import { ROOT, PRESETS, saveProvider, saveFallbacks, savePrices } from '../config.mjs';
+import { ROOT, PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies } from '../config.mjs';
+import { parsePolicy, formatPolicies } from '../policy.mjs';
+import { validDataUrl } from '../image.mjs';
 
 const TYPES = { '/': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'], '/app.js': ['app.js', 'text/javascript'] };
 const SECURITY = {
@@ -23,14 +25,14 @@ export function startWeb(cfg, port) {
   // perubahan di satu chat tidak bocor ke chat lain.
   const getChat = (id) => {
     if (!chats.has(id)) {
-      const chatCfg = { ...cfg, fallbacks: (cfg.fallbacks || []).map((f) => ({ ...f })), prices: { ...(cfg.prices || {}) } };
+      const chatCfg = { ...cfg, fallbacks: (cfg.fallbacks || []).map((f) => ({ ...f })), prices: { ...(cfg.prices || {}) }, policies: [...(cfg.policies || [])] };
       chats.set(id, { agent: createAgent(chatCfg), busy: false, cfg: chatCfg });
     }
     return chats.get(id);
   };
   const readBody = async (req) => {
     let s = '';
-    for await (const d of req) { s += d; if (s.length > 1e6) throw new Error('Terlalu besar'); }
+    for await (const d of req) { s += d; if (s.length > 30e6) throw new Error('Terlalu besar'); }
     return JSON.parse(s);
   };
 
@@ -81,6 +83,15 @@ export function startWeb(cfg, port) {
           return res.end(JSON.stringify(out));
         } catch (e) { return res.end(JSON.stringify({ error: e.message })); }
       }
+      if (req.url === '/policy') {
+        const target = body.chat ? getChat(body.chat).cfg : cfg;
+        try {
+          if (body.add) savePolicies(target, [...(target.policies || []), parsePolicy(body.add)]);
+          if (body.remove !== undefined) savePolicies(target, (target.policies || []).filter((_, i) => i !== body.remove));
+          cfg.policies = [...(target.policies || [])];
+          return res.end(JSON.stringify({ text: formatPolicies(target.policies), policies: target.policies || [] }));
+        } catch (e) { return res.end(JSON.stringify({ error: e.message })); }
+      }
       if (req.url === '/delete-session') { chats.delete(body.id); return res.end(JSON.stringify({ ok: deleteSession(body.id) })); }
       if (req.url === '/rename-session') { return res.end(JSON.stringify({ ok: renameSession(body.id, body.title || '') })); }
       if (['/config', '/models'].includes(req.url)) {
@@ -110,6 +121,7 @@ export function startWeb(cfg, port) {
       const emit = (o) => res.write(JSON.stringify(o) + '\n');
       try {
         await s.agent.send(String(body.text), {
+          images: (Array.isArray(body.images) ? body.images : []).filter(validDataUrl).slice(0, 4),
           signal: abort.signal,
           onText: (text) => emit({ type: 'text', text }),
           onTool: (name, args) => emit({ type: 'tool', name, args }),

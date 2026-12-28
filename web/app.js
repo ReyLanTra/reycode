@@ -124,7 +124,8 @@ async function submit() {
     log.scrollTop = log.scrollHeight;
   };
   try {
-    const res = await api('/chat', { chat: current.id, text }, controller.signal);
+    const images = pendingImages; pendingImages = []; $('#attached').textContent = '';
+    const res = await api('/chat', { chat: current.id, text, images }, controller.signal);
     if (!res.ok) throw new Error(res.status === 403 ? 'Buka ulang lewat tautan dari terminal.' : `Server error ${res.status}`);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buf = '';
@@ -253,3 +254,23 @@ async function loadCost() {
   $('#costinfo').textContent = r.error || r.text || '';
 }
 $('#gear').addEventListener('click', () => { loadCost(); showInfo('/git'); });
+
+let pendingImages = [];
+$('#image').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5_000_000) { alert('Gambar terlalu besar (maks 5 MB)'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingImages.push(reader.result);
+    $('#attached').textContent = `${pendingImages.length} gambar dilampirkan, terkirim bersama pesan berikutnya`;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+};
+async function loadPolicies(body = {}) {
+  const r = await (await api('/policy', { chat: current?.id, ...body })).json();
+  $('#policies').textContent = r.error || r.text || '';
+}
+$('#policy-add').onclick = async () => { await loadPolicies({ add: $('#policy-new').value.trim() }); $('#policy-new').value = ''; };
+$('#gear').addEventListener('click', () => loadPolicies());

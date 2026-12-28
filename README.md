@@ -8,7 +8,7 @@ gateway sejenisnya).
 ReyCode bekerja langsung di folder proyekmu, menunjukkan diff sebelum
 mengedit, meminta izin untuk aksi berisiko, dan tidak menginstal apa
 pun selain Node.js. Seluruhnya JavaScript murni (ESM, Node ≥18)
-dengan 46 test bawaan.
+dengan 50 test bawaan.
 
 > 🇮🇩 ReyCode dibuat oleh [Reyzar](https://github.com/ReyLanTra) dan
 > dikembangkan terbuka. Panduan cepat bahasa Indonesia ada di
@@ -49,6 +49,16 @@ dengan 46 test bawaan.
   Markdown; compaction konteks otomatis untuk sesi panjang.
 - **Catatan biaya**: token per provider/model dan estimasi biaya dari
   harga yang kamu isi sendiri (`/price set`), tidak ditebak.
+- **Delegate paralel**: sampai 4 sub-agent riset baca-saja jalan
+  bersamaan (`delegate_many`).
+- **Kebijakan approval tersimpan**: `/policy allow run_command npm test*`,
+  `/policy allow edit_file src/**`, `/policy deny run_command rm *`
+  (deny menang atas allow).
+- **Pemindai rahasia**: pola kredensial di pesan dan hasil tool
+  dideteksi sebelum terkirim ke provider, dengan persetujuan dan
+  pratinjau tersamar.
+- **Vision**: `/image <path>` di CLI/TUI atau tombol lampiran di web
+  (PNG/JPEG/GIF/WebP, maks 5 MB).
 - **Integrasi git**: `/git`, `/commit [pesan]` dengan saran pesan
   commit otomatis, tool `git_status`/`git_diff` untuk agent.
 
@@ -108,6 +118,7 @@ lain saat base URL diganti.
 | `/plan` · `/build` | Ganti mode (Tab di TUI juga bisa) |
 | `/connect` · `/provider` · `/url` · `/key` · `/model` · `/models` | Atur provider dan model |
 | `/fallback` | Provider cadangan: `list`/`add`/`remove`/`clear` |
+| `/policy` · `/image <path>` | Kebijakan approval / lampirkan gambar |
 | `/git` · `/commit [pesan]` | Status git / commit semua perubahan |
 | `/checkpoints` · `/restore [nomor]` | Daftar / pulihkan checkpoint |
 | `/undo` · `/redo` | Urungkan / terapkan lagi perubahan file |
@@ -183,7 +194,7 @@ Lalu `/mcp reload`. Tool MCP selalu lewat approval.
 ## Pengembangan
 
 ```bash
-npm test           # 46 test bawaan Node, tanpa dependency
+npm test           # 50 test bawaan Node, tanpa dependency
 npm run package    # tarball rilis + checksum di dist/
 npm run pack:check # cek isi paket npm sebelum publish
 ```
@@ -195,10 +206,8 @@ biaya), `src/webtool.mjs` (web + SSRF), `src/extra.mjs` (sesi/MCP),
 `src/cli/` (TUI/REPL), `src/web/` + `web/` (web lokal), `test/`.
 
 Rencana berikutnya (detail di
-[docs/AUDIT-DAN-ROADMAP.md](docs/AUDIT-DAN-ROADMAP.md)): v0.10
-delegate paralel, kebijakan approval tersimpan, pemindai rahasia,
-input gambar; v1.0 npm publish, hooks plugin, profil config, uji
-Windows/macOS. Panduan menerbitkan: [PUBLISHING.md](PUBLISHING.md).
+[docs/AUDIT-DAN-ROADMAP.md](docs/AUDIT-DAN-ROADMAP.md)): v1.0 npm
+publish, hooks plugin, profil config, uji Windows/macOS. Panduan menerbitkan: [PUBLISHING.md](PUBLISHING.md).
 
 ## Panduan cepat (Bahasa Indonesia)
 

@@ -93,7 +93,7 @@ Catatan: ZIP sumber berisi `.env`; file itu tidak dibuka/diekstrak saat audit.
 - Catatan biaya: tabel harga per model (diisi pengguna), total token +
   estimasi biaya per sesi/provider termasuk fallback.
 
-### v0.10 — Lebih pintar, tetap terkendali
+### v0.10 — Lebih pintar, tetap terkendali ✅ selesai 2026-12-28 (50 test lolos)
 - Delegate paralel: beberapa sub-agent riset jalan bersamaan, hasil
   digabung; daftar tugas (plan file) yang terlihat di TUI/web.
 - Kebijakan approval per pola path/perintah yang bisa disimpan

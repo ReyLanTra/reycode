@@ -6,6 +6,7 @@ import { loadIgnore } from './ignore.mjs';
 import { diffLines } from './diff.mjs';
 import { webFetch, webSearch } from './webtool.mjs';
 import { gitStatusText, gitDiffText } from './git.mjs';
+import { matchPolicy } from './policy.mjs';
 
 const def = (name, description, props) => ({ type: 'function', function: { name, description,
   parameters: { type: 'object', properties: Object.fromEntries(props.map((p) => [p, { type: 'string' }])), required: props } } });
@@ -76,6 +77,7 @@ const SECRET = /^(\.env|credentials|\.npmrc|\.netrc|id_(rsa|ed25519|ecdsa))|\.(p
 
 // Otomatis hanya untuk membaca di dalam workspace (bukan file rahasia); sisanya minta izin
 export async function needsApproval(cfg, name, a) {
+  if (matchPolicy(cfg.policies, name, a) === 'allow') return false;
   if (name === 'system_info' || name === 'git_status' || name === 'git_diff') return false;
   if (name === 'web_search' || name === 'web_fetch') return true; // akses jaringan selalu izin
   if (!['list_dir', 'read_file', 'search'].includes(name)) return true;

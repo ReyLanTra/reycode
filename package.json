@@ -14,7 +14,7 @@
     "pack:check": "npm pack --dry-run"
   },
   "type": "module",
-  "version": "0.9.0-R",
+  "version": "0.10.0-R",
   "author": "Reyzar",
   "keywords": [
     "ai",

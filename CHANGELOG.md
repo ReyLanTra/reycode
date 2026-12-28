@@ -3,6 +3,24 @@
 Semua perubahan penting ReyCode dicatat di sini. Format versi memakai
 akhiran `-R` selama masa pengembangan pribadi (0.4R–0.9R).
 
+## 0.10R — 2026-12-28
+
+- **Delegate paralel**: tool `delegate_many` menjalankan sampai 4
+  sub-agent riset baca-saja bersamaan dan menggabungkan hasilnya.
+- **Kebijakan approval tersimpan** (`/policy`): pola per tool yang
+  selalu diizinkan atau selalu ditolak, misalnya
+  `/policy allow run_command npm test*`,
+  `/policy allow edit_file src/**`, `/policy deny run_command rm *`.
+  Deny selalu menang atas allow.
+- **Pemindai rahasia**: pola API key/token/private key/JWT di pesan
+  pengguna dan hasil tool dideteksi sebelum dikirim ke provider;
+  pengguna diminta persetujuan dengan pratinjau tersamar, dan hasil
+  tool bisa disembunyikan dari provider bila ditolak.
+- **Vision**: lampirkan gambar (PNG/JPEG/GIF/WebP, maks 5 MB, dicek
+  magic bytes) lewat `/image <path>` di CLI/TUI atau tombol lampiran
+  di web; terkirim sebagai `image_url` untuk model yang mendukung.
+- 50 test lolos.
+
 ## 0.9R — 2026-12-28
 
 Rilis open source pertama di GitHub.

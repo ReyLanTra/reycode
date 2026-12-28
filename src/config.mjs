@@ -46,6 +46,7 @@ export function loadConfig() {
     contextLimit: Number(pick('REYCODE_CONTEXT_LIMIT', 'contextLimit', 60000)) || 60000,
     prices: (saved.prices && typeof saved.prices === 'object') ? saved.prices : {},
     autoTest: process.env.REYCODE_AUTO_TEST || saved.autoTest || 'ask',
+    policies: Array.isArray(saved.policies) ? saved.policies : [],
   };
 }
 
@@ -67,7 +68,7 @@ function persist(cfg) {
   fs.writeFileSync(FILE, JSON.stringify({
     baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model,
     fallbacks: cfg.fallbacks || [], contextLimit: cfg.contextLimit,
-    prices: cfg.prices || {}, autoTest: cfg.autoTest || 'ask',
+    prices: cfg.prices || {}, autoTest: cfg.autoTest || 'ask', policies: cfg.policies || [],
   }), { mode: 0o600 });
   fs.chmodSync(FILE, 0o600); // mode di atas hanya berlaku saat file baru dibuat
 }
@@ -86,4 +87,10 @@ export function savePrices(cfg, prices) {
   cfg.prices = prices;
   persist(cfg);
   return cfg.prices;
+}
+
+export function savePolicies(cfg, policies) {
+  cfg.policies = policies;
+  persist(cfg);
+  return cfg.policies;
 }

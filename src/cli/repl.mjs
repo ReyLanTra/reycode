@@ -3,7 +3,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createAgent } from '../agent.mjs';
 import { listModels } from '../api.mjs';
-import { PRESETS, saveProvider, saveFallbacks, savePrices } from '../config.mjs';
+import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies } from '../config.mjs';
+import { parsePolicy, formatPolicies } from '../policy.mjs';
+import { loadImage } from '../image.mjs';
 import { runTool, needsApproval } from '../tools.mjs';
 import { c, box, banner, width, spinner } from './ui.mjs';
 import { createRenderer } from './markdown.mjs';
@@ -22,13 +24,13 @@ const HELP = {
   '/connect': 'atur provider, API key, model', '/fallback': 'provider cadangan: list/add/remove/clear', '/models': 'daftar dan pilih model', '/model': '<nama> model kustom',
   '/plan': 'mode baca saja', '/build': 'mode bisa mengubah', '/undo': 'batalkan perubahan file', '/redo': 'terapkan lagi',
   '/git': 'status git', '/commit': '[pesan] commit semua perubahan', '/checkpoints': 'daftar checkpoint', '/restore': '[nomor] pulihkan checkpoint',
-  '/cost': 'pemakaian token + estimasi biaya', '/price': 'set <model> <masuk> <keluar> per 1jt token',
+  '/cost': 'pemakaian token + estimasi biaya', '/policy': 'allow|deny <tool> [pola], remove <nomor>, clear', '/image': '<path> lampirkan gambar ke pesan berikutnya', '/price': 'set <model> <masuk> <keluar> per 1jt token',
   '/new': 'obrolan baru', '/sessions': '[kata] cari sesi', '/resume': '<nomor> lanjutkan sesi', '/rename': '<judul> sesi ini', '/delete-session': '<nomor>', '/export': 'ekspor sesi ke Markdown', '/mcp': '[reload] status MCP',
   '/init': 'buat AGENTS.md', '/cd': '<folder> pindah kerja', '/help': 'bantuan', '/exit': 'keluar',
 };
 
 export async function startRepl(cfg, once) {
-  let agent = createAgent(cfg), id = Date.now(), abort = null, sessions = [];
+  let agent = createAgent(cfg), id = Date.now(), abort = null, sessions = [], pendingImages = [];
   const always = new Set();
   const rl = readline.createInterface({
     input: process.stdin, output: process.stdout,
@@ -82,7 +84,9 @@ export async function startRepl(cfg, once) {
     let stop = spinner('berpikir... (Ctrl+C berhenti)');
     const halt = () => { stop(); stop = () => {}; };
     try {
+      const images = pendingImages; pendingImages = [];
       await agent.send(text, {
+        images,
         signal: abort.signal,
         onText: (t) => { halt(); md.push(t); },
         onTool: (n, a) => { halt(); md.end(); console.log(`${c.violet('│')} ${c.bold(n)} ${c.gray(JSON.stringify(a).slice(0, width() - n.length - 4))}`); },
@@ -146,6 +150,14 @@ export async function startRepl(cfg, once) {
       else if (cmd === '/models') await pickModel();
       else if (cmd === '/model') { if (!arg) console.log(c.gray(`Model sekarang: ${cfg.model}. Pakai /model <nama> atau /models`)); else { saveProvider(cfg, { model: arg }); console.log(c.green(cfg.model)); } }
       else if (cmd === '/plan' || cmd === '/build') cfg.mode = cmd.slice(1);
+      else if (cmd === '/image') { pendingImages.push(loadImage(arg, cfg.workspace)); console.log(c.green(`Gambar dilampirkan (${pendingImages.length}), terkirim bersama pesan berikutnya`)); }
+      else if (cmd === '/policy') {
+        const [sub, n] = arg.split(' ');
+        if (sub === 'remove') { savePolicies(cfg, (cfg.policies || []).filter((_, i) => i !== Number(n) - 1)); console.log(c.green('Kebijakan dihapus')); }
+        else if (sub === 'clear') { savePolicies(cfg, []); console.log(c.green('Semua kebijakan dihapus')); }
+        else if (sub === 'allow' || sub === 'deny') { savePolicies(cfg, [...(cfg.policies || []), parsePolicy(arg)]); console.log(c.green('Kebijakan disimpan')); }
+        else console.log(formatPolicies(cfg.policies));
+      }
       else if (cmd === '/git') console.log(await agent.git());
       else if (cmd === '/commit') console.log(c.green(await agent.commit(arg)));
       else if (cmd === '/checkpoints') console.log(agent.checkpoints().map((x, i) => `${i + 1}. ${x.at.slice(0, 19).replace('T', ' ')} · ${x.files} file · ${x.label}`).join('\n') || 'Belum ada checkpoint');

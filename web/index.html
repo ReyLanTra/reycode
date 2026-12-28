@@ -2,11 +2,11 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ReyCode</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<aside id="side"><strong>ReyCode <small>0.9R</small></strong><button id="new">Obrolan baru</button><input id="search" placeholder="Cari sesi..." aria-label="Cari sesi"><nav id="list"></nav></aside>
+<aside id="side"><strong>ReyCode <small>0.10R</small></strong><button id="new">Obrolan baru</button><input id="search" placeholder="Cari sesi..." aria-label="Cari sesi"><nav id="list"></nav></aside>
 <main>
 <header><button id="menu" aria-label="Menu">☰</button><span>ReyCode</span><select id="mode" aria-label="Mode"><option value="build">Build</option><option value="plan">Plan</option></select><button id="gear">Pengaturan</button></header>
 <section id="log"></section>
-<footer><div class="composer"><textarea id="input" rows="1" placeholder="Tanya atau beri tugas ke ReyCode"></textarea><button id="send">Kirim</button></div>
+<footer><div id="attached"></div><div class="composer"><label class="attach" title="Lampirkan gambar">🖼<input id="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label><textarea id="input" rows="1" placeholder="Tanya atau beri tugas ke ReyCode"></textarea><button id="send">Kirim</button></div>
 <small>Periksa setiap perintah sebelum mengizinkannya.</small></footer>
 </main>
 <dialog id="dlg"><h3>Provider AI</h3>
@@ -33,6 +33,10 @@
 <label>Harga masuk per 1jt token (USD)<input id="price-in" type="number" step="any"></label>
 <label>Harga keluar per 1jt token (USD)<input id="price-out" type="number" step="any"></label>
 <button id="price-save" type="button">Simpan harga</button>
+<h3>Kebijakan approval</h3>
+<pre id="policies"></pre>
+<label>Kebijakan baru (allow|deny tool pola)<input id="policy-new" placeholder="allow run_command npm test*"></label>
+<button id="policy-add" type="button">Tambah kebijakan</button>
 <p id="note"></p>
 <button id="save">Simpan</button> <button id="load">Muat daftar model</button> <button id="close">Tutup</button></dialog>
 <script src="app.js"></script>
