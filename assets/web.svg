@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="system-ui,sans-serif">
+  <rect width="960" height="560" fill="#ffffff"/>
+  <rect width="240" height="560" fill="#f7f7f5"/>
+  <circle cx="42" cy="46" r="16" fill="#16161a"/>
+  <text x="70" y="54" font-size="22" font-weight="650" fill="#16161a">ReyCode</text>
+  <rect x="24" y="92" width="192" height="44" rx="22" fill="#ececea"/>
+  <text x="48" y="120" font-size="18" fill="#16161a">Obrolan baru</text>
+  <text x="600" y="210" text-anchor="middle" font-size="34" font-weight="600" fill="#16161a">Ada yang bisa saya bantu?</text>
+  <rect x="330" y="400" width="540" height="64" rx="32" fill="#ffffff" stroke="#ddddda"/>
+  <text x="370" y="440" font-size="20" fill="#8a877f">Tulis tugas coding...</text>
+  <circle cx="828" cy="432" r="22" fill="#16161a"/>
+  <path d="M828 444v-24m-9 9 9-9 9 9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <text x="600" y="520" text-anchor="middle" font-size="18" fill="#8a877f">Web lokal ReyCode</text>
+</svg>

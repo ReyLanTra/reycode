@@ -3,6 +3,30 @@
 Semua perubahan penting ReyCode dicatat di sini. Format versi memakai
 akhiran `-R` selama masa pengembangan pribadi (0.4R–0.9R).
 
+## 1.2.0 — 2027-01-02
+
+- **Mode Termux/HP resmi**: deteksi Termux, TUI ringkas otomatis di
+  layar sempit (sidebar dan petunjuk menyesuaikan), `/doctor` memberi
+  saran paket Termux (`pkg install git`, `termux-setup-storage`).
+- **`@file` di TUI**: ketik `@` untuk daftar file proyek, Tab memilih;
+  isi file masuk konteks. Berlaku juga di CLI.
+- **Tool call paralel**: tool baca-saja dalam satu langkah jalan
+  bersamaan; tool yang mengubah keadaan tetap berurutan.
+- **Paste gambar clipboard**: `/paste` di TUI/CLI (macOS, Windows,
+  Linux X11/Wayland) dan Ctrl+V langsung di composer web.
+- **Diagnostik pasca-edit**: tsc/eslint lokal dan `node --check`
+  dijalankan sesudah perubahan; error masuk konteks untuk diperbaiki
+  agent sekali (`REYCODE_DIAGNOSTICS=off` untuk mematikan).
+- **Peta repo**: file kode dan simbol utamanya masuk konteks;
+  `/map` untuk melihatnya.
+- **Memori proyek**: `/remember`, `/memory`, dan tool `remember`
+  menyimpan catatan per folder di `~/.reycode/projects/`, dimuat
+  otomatis di sesi berikutnya.
+- **Tumbuh**: website dokumentasi (GitHub Pages), logo dan gambar
+  README, social preview, template issue/PR, panduan kontribusi, dan
+  workflow publish npm dengan provenance saat Release diterbitkan.
+- 60 test lolos.
+
 ## 1.1.0 — 2026-12-28
 
 - **Wizard awal wajib**: pertama kali menjalankan ReyCode (TUI, CLI,

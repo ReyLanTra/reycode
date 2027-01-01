@@ -6,6 +6,7 @@ import { getExtra } from './extra.mjs';
 import { loadHooks } from './hooks.mjs';
 import { checkUpdate, updateNotice } from './update.mjs';
 import { VERSION } from './version.mjs';
+import { isTermux, termuxHints } from './platform.mjs';
 
 // Pemeriksaan kesehatan instalasi: /doctor atau `reycode doctor`.
 const ok = (label, detail = '') => `✔ ${label}${detail ? ` — ${detail}` : ''}`;
@@ -20,7 +21,7 @@ export async function doctor(cfg, { online = true } = {}) {
   const lines = [`ReyCode ${VERSION} · doctor`, ''];
   const major = Number(process.versions.node.split('.')[0]);
   lines.push(major >= 18 ? ok('Node.js', process.versions.node) : bad('Node.js', `${process.versions.node}, butuh ≥18`));
-  lines.push(ok('Platform', `${process.platform} ${process.arch}`));
+  lines.push(ok('Platform', `${process.platform} ${process.arch}${isTermux() ? ' · Termux' : ''}`));
 
   try {
     fs.mkdirSync(HOME, { recursive: true, mode: 0o700 });
@@ -69,6 +70,7 @@ export async function doctor(cfg, { online = true } = {}) {
   } catch { lines.push(bad('Folder kerja', `${cfg.workspace} tidak bisa ditulis`)); }
 
   const git = await run('git', ['--version']);
+  if (isTermux()) termuxHints({ hasGit: Boolean(git) }).forEach((h) => lines.push(warn('Termux', h)));
   lines.push(git ? ok('Git', git.replace('git version ', '')) : warn('Git', 'tidak ditemukan, fitur git mati'));
 
   if (online) lines.push(ok('Update', updateNotice(await checkUpdate())));

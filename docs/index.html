@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReyCode — AI coding agent CLI tanpa dependency</title>
+<meta name="description" content="ReyCode adalah AI coding agent CLI open source: TUI, CLI, dan web lokal untuk API kompatibel OpenAI. Install: npm install -g @reylanz/reycode">
+<link rel="icon" href="../assets/logo.svg">
+<style>
+  :root { color-scheme: light dark; --bg:#faf9f7; --fg:#1b1a18; --muted:#6f6a64; --card:#fff; --line:#e7e3de; --accent:#c96f2e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121214; --fg:#f2efe9; --muted:#a49d94; --card:#1b1b1e; --line:#2b2b2f; --accent:#e8a87c; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); line-height:1.65; }
+  main { max-width: 860px; margin: 0 auto; padding: 56px 22px 80px; }
+  header { text-align:center; margin-bottom: 44px; }
+  header img { width: 96px; height: 96px; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); margin: 14px 0 6px; letter-spacing:-.02em; }
+  .tag { color: var(--muted); font-size: 1.12rem; margin: 0 auto; max-width: 620px; }
+  pre { background:#16161a; color:#f5f0ea; padding:18px 20px; border-radius:14px; overflow:auto; font-size:.98rem; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin: 30px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .card h3 { margin:0 0 8px; }
+  .card p { margin:0; color:var(--muted); }
+  img.shot { width:100%; border-radius:16px; border:1px solid var(--line); margin: 10px 0 26px; }
+  a { color: var(--accent); }
+  footer { text-align:center; color:var(--muted); margin-top:48px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="../assets/logo.svg" alt="Logo ReyCode">
+    <h1>ReyCode</h1>
+    <p class="tag">AI coding agent CLI open source tanpa dependency. TUI, CLI, dan web lokal untuk API kompatibel OpenAI, jalan di Windows, macOS, Linux, dan Termux di HP.</p>
+  </header>
+
+  <pre>npm install -g @reylanz/reycode
+reycode</pre>
+  <p>Pertama kali jalan, ReyCode meminta memilih API provider dan memasukkan API key. Key tersimpan lokal di komputermu, tidak dikirim ke mana pun selain provider pilihanmu.</p>
+
+  <div class="grid">
+    <div class="card"><h3>Bekerja di foldermu</h3><p>Agent mengedit proyek yang sudah ada, dengan diff preview dan approval sebelum setiap perubahan.</p></div>
+    <div class="card"><h3>Aman secara bawaan</h3><p>Checkpoint per tugas, pemindai rahasia, kebijakan approval, guard symlink dan .gitignore.</p></div>
+    <div class="card"><h3>Paham proyek</h3><p>Peta repo, memori proyek, diagnostik pasca-edit, auto-test, dan konteks git.</p></div>
+    <div class="card"><h3>Di mana saja</h3><p>PC, laptop, sampai HP lewat Termux. TUI menyesuaikan layar sempit secara otomatis.</p></div>
+    <div class="card"><h3>Bisa diperluas</h3><p>Server MCP, hooks plugin, profil config, fallback multi-provider, dan vision.</p></div>
+    <div class="card"><h3>Transparan</h3><p>Catatan token dan estimasi biaya, /doctor untuk diagnosis, cek update otomatis.</p></div>
+  </div>
+
+  <h2>Tampilan</h2>
+  <img class="shot" src="../assets/tui.svg" alt="Ilustrasi TUI ReyCode">
+  <img class="shot" src="../assets/web.svg" alt="Ilustrasi web lokal ReyCode">
+
+  <h2>Perintah yang sering dipakai</h2>
+  <pre>reycode            TUI
+reycode cli        CLI di terminal
+reycode web        web lokal
+reycode doctor     cek kesehatan instalasi
+@file              sertakan file ke konteks (Tab untuk memilih)
+/map               peta repo
+/remember catatan  simpan ke memori proyek
+/paste             lampirkan gambar dari clipboard</pre>
+
+  <p>Dokumentasi lengkap, daftar perintah, dan model keamanan ada di <a href="https://github.com/ReyLanTra/reycode">README GitHub</a>. Paket npm: <a href="https://www.npmjs.com/package/@reylanz/reycode">@reylanz/reycode</a>.</p>
+
+  <footer>ReyCode · MIT · dibuat oleh Reyzar</footer>
+</main>
+</body>
+</html>

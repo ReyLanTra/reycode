@@ -14,6 +14,7 @@ import { saveSession, loadSession, listSessions, deleteSession, exportSessionMar
 import { needsSetup, applySetup, providerList } from '../setup.mjs';
 import { doctor } from '../doctor.mjs';
 import { checkUpdate, updateNotice } from '../update.mjs';
+import { clipboardImage } from '../clipboard.mjs';
 
 export async function chooseMode() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -29,7 +30,7 @@ const HELP = {
   '/git': 'status git', '/commit': '[pesan] commit semua perubahan', '/checkpoints': 'daftar checkpoint', '/restore': '[nomor] pulihkan checkpoint',
   '/cost': 'pemakaian token + estimasi biaya', '/policy': 'allow|deny <tool> [pola], remove <nomor>, clear', '/image': '<path> lampirkan gambar ke pesan berikutnya', '/price': 'set <model> <masuk> <keluar> per 1jt token',
   '/new': 'obrolan baru', '/sessions': '[kata] cari sesi', '/resume': '<nomor> lanjutkan sesi', '/rename': '<judul> sesi ini', '/delete-session': '<nomor>', '/export': 'ekspor sesi ke Markdown', '/mcp': '[reload] status MCP',
-  '/doctor': 'cek kesehatan instalasi', '/update': 'cek versi terbaru di npm', '/init': 'buat AGENTS.md', '/cd': '<folder> pindah kerja', '/help': 'bantuan', '/exit': 'keluar',
+  '/doctor': 'cek kesehatan instalasi', '/paste': 'lampirkan gambar clipboard', '/map': 'peta repo', '/memory': '[clear] memori proyek', '/remember': '<catatan> simpan ke memori proyek', '/update': 'cek versi terbaru di npm', '/init': 'buat AGENTS.md', '/cd': '<folder> pindah kerja', '/help': 'bantuan', '/exit': 'keluar',
 };
 
 export async function startRepl(cfg, once) {

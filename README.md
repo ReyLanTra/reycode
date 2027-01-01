@@ -1,5 +1,7 @@
 # ReyCode
 
+<p align="center"><img src="assets/logo.svg" width="120" alt="Logo ReyCode"></p>
+
 
 [![CI](https://github.com/ReyLanTra/reycode/actions/workflows/ci.yml/badge.svg)](https://github.com/ReyLanTra/reycode/actions/workflows/ci.yml)
 **AI coding agent CLI tanpa dependency** — TUI terminal, REPL, dan web
@@ -10,12 +12,18 @@ gateway sejenisnya).
 ReyCode bekerja langsung di folder proyekmu, menunjukkan diff sebelum
 mengedit, meminta izin untuk aksi berisiko, dan tidak menginstal apa
 pun selain Node.js. Seluruhnya JavaScript murni (ESM, Node ≥18)
-dengan 56 test bawaan.
+dengan 60 test bawaan.
 
 > 🇮🇩 ReyCode dibuat oleh [Reyzar](https://github.com/ReyLanTra) dan
 > dikembangkan terbuka. Panduan cepat bahasa Indonesia ada di
 > [bagian bawah](#panduan-cepat-bahasa-indonesia). Riwayat versi
 > lengkap: [CHANGELOG.md](CHANGELOG.md).
+
+## Tampilan
+
+![TUI ReyCode](assets/tui.svg)
+
+![Web lokal ReyCode](assets/web.svg)
 
 ## Fitur
 
@@ -61,6 +69,13 @@ dengan 56 test bawaan.
   pratinjau tersamar.
 - **Vision**: `/image <path>` di CLI/TUI atau tombol lampiran di web
   (PNG/JPEG/GIF/WebP, maks 5 MB).
+- **Termux/HP**: TUI ringkas di layar sempit, `/doctor` mengenali
+  Termux dan menyarankan paket yang kurang.
+- **`@file`**: ketik `@` di TUI, Tab memilih file, isinya masuk konteks.
+- **Tool paralel + diagnostik**: tool baca-saja jalan bersamaan;
+  tsc/eslint/`node --check` memeriksa hasil edit.
+- **Peta repo + memori proyek**: `/map`, `/remember`, `/memory`.
+- **Paste gambar**: `/paste` atau Ctrl+V di web.
 - **Wizard awal wajib**: pertama kali jalan, pilih provider dan
   masukkan API key dulu; tidak bisa chat sebelum terisi.
 - **`/doctor` + cek update**: diagnosis instalasi dan pemberitahuan
@@ -138,7 +153,9 @@ lain saat base URL diganti.
 | `/fallback` | Provider cadangan: `list`/`add`/`remove`/`clear` |
 | `/policy` · `/image <path>` | Kebijakan approval / lampirkan gambar |
 | `/profile` · `/hooks` | Profil config / daftar hooks plugin |
-| `/doctor` · `/update` | Cek kesehatan instalasi / cek versi baru | Kebijakan approval / lampirkan gambar |
+| `/doctor` · `/update` | Cek kesehatan instalasi / cek versi baru |
+| `/map` · `/remember` · `/memory` | Peta repo / memori proyek |
+| `/paste` | Lampirkan gambar dari clipboard | Kebijakan approval / lampirkan gambar |
 | `/git` · `/commit [pesan]` | Status git / commit semua perubahan |
 | `/checkpoints` · `/restore [nomor]` | Daftar / pulihkan checkpoint |
 | `/undo` · `/redo` | Urungkan / terapkan lagi perubahan file |
@@ -228,7 +245,7 @@ Lalu `/mcp reload`. Tool MCP selalu lewat approval.
 ## Pengembangan
 
 ```bash
-npm test           # 56 test bawaan Node, tanpa dependency
+npm test           # 60 test bawaan Node, tanpa dependency
 npm run package    # tarball rilis + checksum di dist/
 npm run pack:check # cek isi paket npm sebelum publish
 ```

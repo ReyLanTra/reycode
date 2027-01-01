@@ -15,6 +15,10 @@ import { needsSetup, applySetup, providerList } from '../setup.mjs';
 import { doctor } from '../doctor.mjs';
 import { checkUpdate, updateNotice } from '../update.mjs';
 import { VERSION } from '../version.mjs';
+import { isTermux, isNarrow } from '../platform.mjs';
+import { clipboardImage } from '../clipboard.mjs';
+import { loadIgnore } from '../ignore.mjs';
+import { runTool, needsApproval } from '../tools.mjs';
 
 const pad = (s, w) => s + ' '.repeat(Math.max(0, w - stringWidth(s)));
 function wrap(s, w) {
@@ -72,6 +76,10 @@ export function startTui(cfg) {
       else if (sub === 'delete' && name) log(deleteProfile(name) ? 'Profil dihapus' : 'Profil tidak ditemukan');
       else log(listProfiles().map((n) => `${n === cfg.profile ? '● ' : '  '}${n}`).join('\n') || 'Belum ada profil. /profile save <nama>');
     },
+    '/paste': async () => { pendingImages.push(await clipboardImage()); log(`Gambar clipboard dilampirkan (${pendingImages.length})`); },
+    '/map': () => log(agent.map()),
+    '/memory': (a) => log(a === 'clear' ? (agent.forgetMemory() ? 'Memori proyek dihapus' : 'Memori sudah kosong') : agent.memory()),
+    '/remember': (a) => { if (!a) return log('/remember <catatan>'); agent.remember(a); log('Tersimpan ke memori proyek'); },
     '/image': (a) => { pendingImages.push(loadImage(a, cfg.workspace)); log(`Gambar dilampirkan (${pendingImages.length}), terkirim bersama pesan berikutnya`); },
     '/policy': (a) => {
       const [sub, n] = a.split(' ');
@@ -112,6 +120,35 @@ export function startTui(cfg) {
   const panel = bg(28, 28, 28); const sidePanel = bg(22, 22, 22); let tick = 0;
   setInterval(() => { if (abort) { tick++; draw(); } }, 120).unref?.();
   const matches = () => Object.keys(CMD).filter((k) => k.includes(editor.text));
+  let fileCache = null;
+  const projectFiles = () => {
+    if (fileCache && Date.now() - fileCache.at < 5000) return fileCache.list;
+    const ignored = loadIgnore(agent.dir);
+    const list = [];
+    const walk = (cur, depth) => {
+      if (list.length >= 500 || depth > 4) return;
+      let entries = [];
+      try { entries = fs.readdirSync(cur, { withFileTypes: true }); } catch { return; }
+      for (const e of entries) {
+        const rel = path.relative(agent.dir, path.join(cur, e.name));
+        if (ignored(rel, e.isDirectory()) || e.name.startsWith('.') || e.name === 'node_modules') continue;
+        if (e.isDirectory()) walk(path.join(cur, e.name), depth + 1);
+        else list.push(rel);
+      }
+    };
+    walk(agent.dir, 0);
+    fileCache = { at: Date.now(), list };
+    return list;
+  };
+  const atQuery = () => {
+    const m = /(?:^|\s)@([\w./-]*)$/.exec(editor.text.slice(0, editor.cursor));
+    return m ? m[1] : null;
+  };
+  const fileMatches = () => {
+    const q = atQuery();
+    if (q === null) return [];
+    return projectFiles().filter((f) => f.toLowerCase().includes(q.toLowerCase())).slice(0, 6);
+  };
 
   function draw() {
     const W = process.stdout.columns || 80, H = process.stdout.rows || 24;
@@ -142,15 +179,17 @@ export function startTui(cfg) {
          row(), row('y sekali   a selalu (aksi sama persis)   n tolak'), row()]
       : [row(), ...inputRows.map(row), row(), row(`${color('●')} ${color(cfg.mode === 'plan' ? 'Plan' : 'Build')} ${c.gray('·')} ${cfg.model.slice(0, 30)} ${c.gray('· ' + host.slice(0, Math.max(0, bw - 48)))}${cfg.profile ? c.gray(' · profil ' + cfg.profile) : ''}`), row()];
     const slash = !pal && editor.text.startsWith('/') && !editor.text.includes(' ') && !editor.text.includes('\n') ? matches().slice(0, 6).map((k) => row(c.violet(k))) : [];
+    const fileRows = !pal && !ask ? fileMatches().map((f, i) => row((i === 0 ? c.violet('› @' + f) : c.gray('  @' + f)) + (i === 0 ? c.gray('  Tab pilih') : ''))) : [];
     const spin = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'[tick % 10];
-    const keys = abort ? `${spin} bekerja...   ctrl+c hentikan` : 'tab agents   ctrl+p commands   ↑↓ riwayat';
-    const bottom = [...slash, ...boxed, ' '.repeat(Math.max(0, bw - keys.length)) + c.gray(keys)].map((l) => left + l);
+    const keys = abort ? `${spin} bekerja...   ctrl+c hentikan` : isNarrow(W) ? 'tab mode   ctrl+p perintah' : 'tab agents   ctrl+p commands   ↑↓ riwayat   @file';
+    const bottom = [...slash, ...fileRows, ...boxed, ' '.repeat(Math.max(0, bw - keys.length)) + c.gray(keys)].map((l) => left + l);
     const foot = '  ' + pad(c.gray(agent.dir.slice(-(W - 30))), W - 24) + c.gray(`±${agent.contextEstimate} tok  `) + c.gray(VERSION);
 
     let view;
     if (home) {
       const logo = ['█▀█ █▀▀ █▄█ █▀▀ █▀█ █▀▄ █▀▀', '█▀▄ ██▄  █  █▄▄ █▄█ █▄▀ ██▄'].map((l) => ' '.repeat(Math.max(0, (W - 28) >> 1)) + c.gray(l.slice(0, 12)) + c.bold(l.slice(12)));
-      const tip = ' '.repeat(Math.max(0, (W - 62) >> 1)) + c.violet('● Tip ') + c.gray('ketik /help untuk perintah, /theme untuk warna, Tab untuk Plan/Build');
+      const tipText = isNarrow(W) ? '/help perintah · @file konteks' : 'ketik /help untuk perintah, /theme untuk warna, Tab untuk Plan/Build';
+      const tip = ' '.repeat(Math.max(0, (W - tipText.length - 6) >> 1)) + c.violet('● Tip ') + c.gray(tipText);
       const top = Math.max(0, (H - logo.length - bottom.length - 5) >> 1);
       view = [...Array(top).fill(''), ...logo, '', ...bottom, '', tip];
       while (view.length < H - 2) view.push('');
@@ -184,6 +223,11 @@ export function startTui(cfg) {
   }
 
   async function run(text) {
+    for (const [, f] of text.matchAll(/(?:^|\s)@(\S+)/g)) {
+      if (await needsApproval({ ...cfg, workspace: agent.dir }, 'read_file', { path: f })) continue;
+      const body = await runTool({ ...cfg, workspace: agent.dir }, 'read_file', { path: f }).catch(() => null);
+      if (body !== null) text += `\n\nIsi ${f}:\n\`\`\`\n${body.slice(0, 20000)}\n\`\`\``;
+    }
     abort = new AbortController();
     log(`\n${c.violet('┃')}\n${c.violet('┃')}  ${text}\n${c.violet('┃')}\n`);
     const md = createRenderer(log);
@@ -304,6 +348,7 @@ export function startTui(cfg) {
     log('');
     log('Ketik nomor/nama provider atau base URL kustom, lalu Enter:');
   } else {
+    if (isTermux()) log(c.gray('Mode Termux: TUI ringkas aktif. /doctor untuk cek lingkungan.'));
     checkUpdate().then((latest) => { if (latest) { log(c.yellow(updateNotice(latest))); draw(); } }).catch(() => {});
   }
   draw();

@@ -311,3 +311,18 @@ $('#gear').addEventListener('click', () => { loadProfiles(); loadHooks(); });
 
 $('#doctor-run').onclick = async () => { $('#doctor').textContent = 'Memeriksa...'; const r = await (await api('/doctor', { chat: current?.id })).json(); $('#doctor').textContent = r.text || r.error || ''; };
 $('#update-run').onclick = async () => { const r = await (await api('/update', { chat: current?.id })).json(); $('#doctor').textContent = r.text || r.error || ''; };
+
+// Paste gambar langsung ke composer (Ctrl+V).
+document.addEventListener('paste', (e) => {
+  for (const item of e.clipboardData?.items || []) {
+    if (!item.type.startsWith('image/')) continue;
+    const file = item.getAsFile();
+    if (!file) continue;
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingImages.push(reader.result);
+      $('#attached').textContent = `${pendingImages.length} gambar dilampirkan, terkirim bersama pesan berikutnya`;
+    };
+    reader.readAsDataURL(file);
+  }
+});

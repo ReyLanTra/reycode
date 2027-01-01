@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="ui-monospace,Menlo,Consolas,monospace">
+  <rect width="960" height="560" rx="18" fill="#101013"/>
+  <text x="480" y="150" text-anchor="middle" font-size="44" font-weight="700" fill="#f5f0ea">REYCODE</text>
+  <rect x="170" y="220" width="620" height="150" rx="10" fill="#1c1c1c"/>
+  <rect x="170" y="220" width="6" height="150" fill="#e8a87c"/>
+  <text x="205" y="275" font-size="22" fill="#9a958e">Ask anything... "Perbaiki TODO di codebase"</text>
+  <text x="205" y="330" font-size="20" fill="#e8a87c">● Build</text>
+  <text x="300" y="330" font-size="20" fill="#9a958e">· model · provider</text>
+  <text x="480" y="430" text-anchor="middle" font-size="18" fill="#6f6a64">tab agents   ctrl+p commands   @file</text>
+  <text x="480" y="500" text-anchor="middle" font-size="18" fill="#9a958e">TUI ReyCode</text>
+</svg>
