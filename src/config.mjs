@@ -49,6 +49,8 @@ export function loadConfig(profileName) {
     prices: (saved.prices && typeof saved.prices === 'object') ? saved.prices : {},
     autoTest: process.env.REYCODE_AUTO_TEST || saved.autoTest || 'ask',
     policies: Array.isArray(saved.policies) ? saved.policies : [],
+    temperature: saved.temperature ?? null,
+    maxTokens: saved.maxTokens ?? null,
     profile: null,
   };
   const wanted = profileName || process.env.REYCODE_PROFILE;
@@ -75,6 +77,7 @@ function persist(cfg) {
     baseUrl: cfg.baseUrl, apiKey: cfg.apiKey, model: cfg.model,
     fallbacks: cfg.fallbacks || [], contextLimit: cfg.contextLimit,
     prices: cfg.prices || {}, autoTest: cfg.autoTest || 'ask', policies: cfg.policies || [],
+    temperature: cfg.temperature ?? null, maxTokens: cfg.maxTokens ?? null,
   }), { mode: 0o600 });
   fs.chmodSync(FILE, 0o600); // mode di atas hanya berlaku saat file baru dibuat
 }
@@ -104,7 +107,7 @@ export function savePolicies(cfg, policies) {
 // Profil config: potret provider/model/mode/fallback/harga/policy
 // yang bisa disimpan dan dipanggil lagi (/profile, --profile).
 const PROFILES_FILE = path.join(HOME, 'profiles.json');
-const PROFILE_FIELDS = ['baseUrl', 'apiKey', 'model', 'mode', 'fallbacks', 'prices', 'policies', 'autoTest', 'contextLimit'];
+const PROFILE_FIELDS = ['baseUrl', 'apiKey', 'model', 'mode', 'fallbacks', 'prices', 'policies', 'autoTest', 'contextLimit', 'temperature', 'maxTokens'];
 
 export function listProfiles() {
   try { return Object.keys(JSON.parse(fs.readFileSync(PROFILES_FILE, 'utf8'))).sort(); } catch { return []; }
@@ -144,4 +147,11 @@ export function deleteProfile(name) {
   delete profiles[name];
   writeProfiles(profiles);
   return true;
+}
+
+export function saveGeneration(cfg, { temperature, maxTokens }) {
+  if (temperature !== undefined) cfg.temperature = temperature === null || temperature === '' ? null : Math.min(2, Math.max(0, Number(temperature)));
+  if (maxTokens !== undefined) cfg.maxTokens = maxTokens === null || maxTokens === '' ? null : Math.max(1, Math.floor(Number(maxTokens)));
+  persist(cfg);
+  return cfg;
 }

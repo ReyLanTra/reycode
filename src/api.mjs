@@ -21,12 +21,15 @@ async function request(cfg, messages, tools, signal) {
     return await fetch(`${cfg.baseUrl}/chat/completions`, {
       method: 'POST', signal: t.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
-      body: JSON.stringify({ model: cfg.model, messages, tools, stream: true }),
+      body: JSON.stringify({ model: cfg.model, messages, tools, stream: true, ...(cfg.temperature !== undefined && cfg.temperature !== null && cfg.temperature !== '' ? { temperature: Number(cfg.temperature) } : {}), ...(cfg.maxTokens ? { max_tokens: Number(cfg.maxTokens) } : {}) }),
     });
   } finally { t.done(); }
 }
 
-async function chatOnce(cfg, messages, tools, onText, signal, onUsage) {
+const textOf = (v) => typeof v === 'string' ? v
+  : Array.isArray(v) ? v.map((x) => x?.text || x?.content || '').join('') : '';
+
+async function chatOnce(cfg, messages, tools, onText, signal, onUsage, onThinking) {
   let res, lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await sleep(Math.min(cfg.retryDelayMs ?? 1000, 8000) * attempt);
@@ -48,7 +51,10 @@ async function chatOnce(cfg, messages, tools, onText, signal, onUsage) {
     const data = await res.json();
     const m = data.choices?.[0]?.message;
     if (!m) throw new Error('Respons API kosong');
-    if (m.content) onText(m.content);
+    const body = textOf(m.content);
+    if (body) onText(body);
+    else if (m.reasoning_content || m.reasoning) onThinking?.(textOf(m.reasoning_content || m.reasoning));
+    m.content = body;
     if (data.usage) onUsage?.(data.usage);
     return { ...m, ...(data.usage && { usage: data.usage }) };
   }
@@ -75,7 +81,10 @@ async function chatOnce(cfg, messages, tools, onText, signal, onUsage) {
       if (chunk.usage) { usage = chunk.usage; onUsage?.(usage); }
       const delta = chunk.choices?.[0]?.delta;
       if (!delta) continue;
-      if (delta.content) { content += delta.content; onText(delta.content); }
+      const piece = textOf(delta.content) || textOf(delta.text);
+      if (piece) { content += piece; onText(piece); }
+      const think = textOf(delta.reasoning_content) || textOf(delta.reasoning) || textOf(delta.thinking);
+      if (think) onThinking?.(think);
       for (const t of delta.tool_calls || []) {
         const c = (calls[t.index ?? 0] ||= { id: '', type: 'function', function: { name: '', arguments: '' } });
         if (t.id) c.id = t.id;
@@ -108,14 +117,14 @@ const FALLBACKABLE = (e) => {
   if (!m) return true; // jaringan / timeout
   return [401, 403, 408, 429, 500, 502, 503, 504].includes(Number(m[1]));
 };
-export async function chat(cfg, messages, tools, onText, signal, onUsage, onFallback) {
+export async function chat(cfg, messages, tools, onText, signal, onUsage, onFallback, onThinking) {
   const providers = [cfg, ...(cfg.fallbacks || []).map((f) => ({ ...cfg, ...f, fallbacks: [] }))];
   let lastErr;
   for (let i = 0; i < providers.length; i++) {
     let emitted = false;
     try {
       return await chatOnce(providers[i], messages, tools, (t) => { if (t) emitted = true; onText(t); }, signal,
-        (u) => onUsage?.({ ...u, model: providers[i].model, host: new URL(providers[i].baseUrl).host }));
+        (u) => onUsage?.({ ...u, model: providers[i].model, host: new URL(providers[i].baseUrl).host }), onThinking);
     } catch (e) {
       lastErr = e;
       if (signal?.aborted || emitted || !FALLBACKABLE(e) || i === providers.length - 1) throw e;

@@ -25,9 +25,13 @@ export const TOOLS = [
   def('web_fetch', 'Ambil isi halaman web publik sebagai teks', ['url']),
   def('git_status', 'Status git folder aktif: branch, file berubah, commit terakhir', []),
   def('git_diff', 'Ringkasan diff git folder aktif', []),
+  def('find_files', 'Cari file berdasarkan pola glob, contoh **/*.test.mjs atau src/*.ts', ['pattern']),
+  def('file_info', 'Info file/folder: ukuran, diubah, jenis', ['path']),
+  def('copy_file', 'Salin file dari from ke path tujuan', ['from', 'path']),
+  def('move_file', 'Pindah/ganti nama file dari from ke path tujuan', ['from', 'path']),
 ];
 
-export const READONLY = ['list_dir', 'read_file', 'search', 'system_info', 'web_search', 'web_fetch', 'git_status', 'git_diff'];
+export const READONLY = ['list_dir', 'read_file', 'search', 'system_info', 'web_search', 'web_fetch', 'git_status', 'git_diff', 'find_files', 'file_info'];
 const MAX_READ = 2_000_000;
 
 // Riwayat perubahan per sesi (tiap agent punya sendiri) dengan undo + redo.
@@ -80,7 +84,8 @@ export async function needsApproval(cfg, name, a) {
   if (matchPolicy(cfg.policies, name, a) === 'allow') return false;
   if (name === 'system_info' || name === 'git_status' || name === 'git_diff') return false;
   if (name === 'web_search' || name === 'web_fetch') return true; // akses jaringan selalu izin
-  if (!['list_dir', 'read_file', 'search'].includes(name)) return true;
+  if (name === 'find_files') return false;
+  if (!['list_dir', 'read_file', 'search', 'file_info'].includes(name)) return true;
   try {
     const rel = path.relative(await fs.realpath(cfg.workspace), await fs.realpath(full(cfg, a.path)));
     if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) return true;
@@ -204,6 +209,44 @@ export async function runTool(cfg, name, a) {
       await fs.unlink(p);
       await hist(cfg).commit(entry);
       return `Dihapus: ${p}`;
+    }
+    case 'find_files': {
+      const rx = new RegExp('^' + String(a.pattern || '*').replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*\*/g, '\u0001').replace(/\*/g, '[^/]*').replace(/\u0001/g, '.*').replace(/\?/g, '.') + '$');
+      const ignored = loadIgnore(cfg.workspace);
+      const out = [];
+      const walk = async (rel, depth) => {
+        if (depth > 6 || out.length >= 200) return;
+        for (const e of await fs.readdir(path.join(cfg.workspace, rel), { withFileTypes: true }).catch(() => [])) {
+          if (SKIP.has(e.name) || e.isSymbolicLink()) continue;
+          const r = rel ? `${rel}/${e.name}` : e.name;
+          if (ignored(r, e.isDirectory())) continue;
+          if (e.isDirectory()) await walk(r, depth + 1);
+          else if (rx.test(r)) out.push(r);
+        }
+      };
+      await walk('', 0);
+      return out.join('\n') || 'Tidak ada file cocok';
+    }
+    case 'file_info': {
+      const st = await fs.stat(p);
+      return `${p}\nJenis: ${st.isDirectory() ? 'folder' : 'file'}\nUkuran: ${st.size} byte\nDiubah: ${st.mtime.toISOString()}`;
+    }
+    case 'copy_file':
+    case 'move_file': {
+      const from = full(cfg, a.from);
+      await guardSymlink(cfg, p);
+      const entry = await hist(cfg).begin(p);
+      await fs.mkdir(path.dirname(p), { recursive: true });
+      await fs.copyFile(from, p);
+      await hist(cfg).commit(entry);
+      if (name === 'move_file') {
+        const e2 = await hist(cfg).begin(from);
+        await fs.unlink(from);
+        await hist(cfg).commit(e2);
+        return `Dipindah: ${from} -> ${p}`;
+      }
+      return `Disalin: ${from} -> ${p}`;
     }
     case 'run_command': return shell(a.command, cfg.workspace);
     case 'web_search': return webSearch(a.query);

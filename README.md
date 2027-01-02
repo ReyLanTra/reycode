@@ -12,7 +12,7 @@ gateway sejenisnya).
 ReyCode bekerja langsung di folder proyekmu, menunjukkan diff sebelum
 mengedit, meminta izin untuk aksi berisiko, dan tidak menginstal apa
 pun selain Node.js. Seluruhnya JavaScript murni (ESM, Node ≥18)
-dengan 60 test bawaan.
+dengan 62 test bawaan.
 
 > 🇮🇩 ReyCode dibuat oleh [Reyzar](https://github.com/ReyLanTra) dan
 > dikembangkan terbuka. Panduan cepat bahasa Indonesia ada di
@@ -69,6 +69,11 @@ dengan 60 test bawaan.
   pratinjau tersamar.
 - **Vision**: `/image <path>` di CLI/TUI atau tombol lampiran di web
   (PNG/JPEG/GIF/WebP, maks 5 MB).
+- **Web yang jujur soal status**: tahapan kerja dan hitungan detik
+  tampil selama model berpikir, heartbeat anti-nyangkut, tombol salin
+  jawaban dan coba lagi, file proyek bisa diklik jadi `@file`.
+- **Tool file lengkap**: `find_files`, `file_info`, `copy_file`,
+  `move_file`, plus `/status`, `/compact`, `/temp`, `/maxtokens`.
 - **Termux/HP**: TUI ringkas di layar sempit, `/doctor` mengenali
   Termux dan menyarankan paket yang kurang.
 - **`@file`**: ketik `@` di TUI, Tab memilih file, isinya masuk konteks.
@@ -245,7 +250,7 @@ Lalu `/mcp reload`. Tool MCP selalu lewat approval.
 ## Pengembangan
 
 ```bash
-npm test           # 60 test bawaan Node, tanpa dependency
+npm test           # 62 test bawaan Node, tanpa dependency
 npm run package    # tarball rilis + checksum di dist/
 npm run pack:check # cek isi paket npm sebelum publish
 ```

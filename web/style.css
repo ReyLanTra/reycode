@@ -123,3 +123,7 @@ dialog pre{font-size:13px}
   .empty{font-size:25px}
   .user div{max-width:88%}
 }
+.status { color: var(--muted, #8a877f); font-style: italic; }
+.actions { display: flex; gap: 8px; margin: 6px 0 14px; }
+.actions button, .file-chip { border: 1px solid rgba(128,128,128,.35); background: transparent; color: inherit; border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: .85rem; }
+#files { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; }

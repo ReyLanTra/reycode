@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createAgent } from '../agent.mjs';
 import { listModels } from '../api.mjs';
-import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies, listProfiles, saveProfile, applyProfile, deleteProfile } from '../config.mjs';
+import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies, saveGeneration, listProfiles, saveProfile, applyProfile, deleteProfile } from '../config.mjs';
 import { parsePolicy, formatPolicies } from '../policy.mjs';
 import { loadImage } from '../image.mjs';
 import { getExtra, setExtra, saveSession, loadSession, listSessions, renameSession, deleteSession, exportSessionMarkdown, mcpTools, mcpStatus } from '../extra.mjs';
@@ -89,6 +89,10 @@ export function startTui(cfg) {
       else log(formatPolicies(cfg.policies));
     },
     '/doctor': async () => log(await doctor(cfg)),
+    '/status': () => log(agent.status()),
+    '/compact': async () => log(await agent.compactNow()),
+    '/temp': (a) => { if (a) saveGeneration(cfg, { temperature: a === 'clear' ? null : a }); log(`Temperature: ${cfg.temperature ?? '(bawaan provider)'} · /temp 0.7 atau /temp clear`); },
+    '/maxtokens': (a) => { if (a) saveGeneration(cfg, { maxTokens: a === 'clear' ? null : a }); log(`Max token: ${cfg.maxTokens ?? '(bawaan provider)'} · /maxtokens 4096 atau /maxtokens clear`); },
     '/update': async () => log(updateNotice(await checkUpdate({ force: true }))),
     '/git': async () => log(await agent.git()),
     '/commit': async (a) => log(await agent.commit(a)),

@@ -3,6 +3,28 @@
 Semua perubahan penting ReyCode dicatat di sini. Format versi memakai
 akhiran `-R` selama masa pengembangan pribadi (0.4R–0.9R).
 
+## 1.3.0 — 2027-01-02
+
+- **Perbaikan web "Berpikir..." tanpa akhir**: server mengirim status
+  bertahap (terhubung, konteks/checkpoint, menghubungi provider, model
+  berpikir) plus heartbeat tiap 5 detik dan event selesai; stream
+  di-flush langsung tanpa buffering. Klien menampilkan status dengan
+  hitungan detik, parser NDJSON tangguh terhadap baris kosong/rusak,
+  watchdog 90 detik tanpa kabar memberi pesan jelas, dan jawaban kosong
+  tidak lagi diam.
+- **Reasoning provider dikenali**: delta `reasoning_content`/
+  `reasoning`/`thinking` dan content berbentuk array kini ditangani;
+  status berpikir tampil terpisah dari jawaban.
+- **Web lebih enak**: tombol Salin jawaban dan Coba lagi, daftar file
+  proyek di Pengaturan, klik file menyisipkan `@path` dan isinya ikut
+  terkirim, endpoint file dibatasi folder aktif.
+- **Tool baru**: `find_files` (glob), `file_info`, `copy_file`,
+  `move_file` (approval + undo).
+- **Perintah baru**: `/status`, `/compact` (ringkas konteks sekarang),
+  `/temp` dan `/maxtokens` untuk temperature dan batas token jawaban,
+  tersimpan di config dan profil.
+- 62 test lolos.
+
 ## 1.2.0 — 2027-01-02
 
 - **Mode Termux/HP resmi**: deteksi Termux, TUI ringkas otomatis di

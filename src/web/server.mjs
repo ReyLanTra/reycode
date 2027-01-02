@@ -127,6 +127,39 @@ export function startWeb(cfg, port) {
         } catch (e) { out = { error: e.message }; }
         return res.end(JSON.stringify(out));
       }
+      if (req.url === '/files' || req.url === '/file' || req.url === '/project') {
+        const chat = getChat(body.chat || 'default');
+        const { default: fsp } = await import('node:fs/promises');
+        const { loadIgnore } = await import('../ignore.mjs');
+        try {
+          if (req.url === '/project') {
+            return res.end(JSON.stringify({ dir: chat.agent.dir, map: chat.agent.map(), memory: chat.agent.memory(), context: chat.agent.contextEstimate }));
+          }
+          const root = chat.agent.dir;
+          if (req.url === '/file') {
+            const full = path.resolve(root, String(body.path || ''));
+            if (full !== root && !full.startsWith(root + path.sep)) return deny(403);
+            const st = await fsp.stat(full);
+            if (!st.isFile() || st.size > 512_000) return res.end(JSON.stringify({ error: 'File terlalu besar atau bukan file teks' }));
+            return res.end(JSON.stringify({ path: body.path, text: await fsp.readFile(full, 'utf8') }));
+          }
+          const ignored = loadIgnore(root);
+          const out = [];
+          const walk = async (rel, depth) => {
+            if (depth > 4 || out.length >= 400) return;
+            for (const e of await fsp.readdir(path.join(root, rel), { withFileTypes: true }).catch(() => [])) {
+              if (e.name.startsWith('.') && e.name !== '.gitignore') continue;
+              const r = rel ? `${rel}/${e.name}` : e.name;
+              if (ignored(r, e.isDirectory())) continue;
+              if (e.isDirectory()) await walk(r, depth + 1);
+              else out.push(r);
+              if (out.length >= 400) return;
+            }
+          };
+          await walk('', 0);
+          return res.end(JSON.stringify({ dir: root, files: out.sort() }));
+        } catch (e) { return res.end(JSON.stringify({ error: e.message })); }
+      }
       if (req.url !== '/chat') return deny(404);
 
       const s = getChat(body.chat);
@@ -134,8 +167,12 @@ export function startWeb(cfg, port) {
       s.busy = true;
       const abort = new AbortController(), mine = new Set();
       res.on('close', () => { abort.abort(); mine.forEach((id) => pending.get(id)?.(false)); });
-      res.writeHead(200, { 'Content-Type': 'application/x-ndjson', ...SECURITY });
-      const emit = (o) => res.write(JSON.stringify(o) + '\n');
+      res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'X-Accel-Buffering': 'no', ...SECURITY });
+      res.flushHeaders?.();
+      res.socket?.setNoDelay?.(true);
+      const emit = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
+      emit({ type: 'status', text: 'Terhubung, mengirim ke agent' });
+      const heartbeat = setInterval(() => emit({ type: 'ping', at: Date.now() }), 5000);
       try {
         await s.agent.send(String(body.text), {
           images: (Array.isArray(body.images) ? body.images : []).filter(validDataUrl).slice(0, 4),
@@ -145,6 +182,8 @@ export function startWeb(cfg, port) {
           onResult: (out) => emit({ type: 'result', out: out.slice(0, 2000) }),
           onUsage: (usage) => emit({ type: 'usage', usage }),
           onNotice: (text) => emit({ type: 'notice', text }),
+          onStatus: (text) => emit({ type: 'status', text }),
+          onThinking: () => emit({ type: 'thinking' }),
           approve: (name, args, preview) => new Promise((done) => {
             const id = crypto.randomUUID();
             mine.add(id);
@@ -153,6 +192,8 @@ export function startWeb(cfg, port) {
           }),
         });
       } catch (e) { emit({ type: 'error', text: e.message }); }
+      clearInterval(heartbeat);
+      emit({ type: 'done' });
       saveSession(body.chat, s.agent.messages);
       s.busy = false;
       res.end();

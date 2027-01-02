@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createAgent } from '../agent.mjs';
 import { listModels } from '../api.mjs';
-import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies, listProfiles, saveProfile, applyProfile, deleteProfile } from '../config.mjs';
+import { PRESETS, saveProvider, saveFallbacks, savePrices, savePolicies, saveGeneration, listProfiles, saveProfile, applyProfile, deleteProfile } from '../config.mjs';
 import { parsePolicy, formatPolicies } from '../policy.mjs';
 import { loadImage } from '../image.mjs';
 import { runTool, needsApproval } from '../tools.mjs';
@@ -30,7 +30,7 @@ const HELP = {
   '/git': 'status git', '/commit': '[pesan] commit semua perubahan', '/checkpoints': 'daftar checkpoint', '/restore': '[nomor] pulihkan checkpoint',
   '/cost': 'pemakaian token + estimasi biaya', '/policy': 'allow|deny <tool> [pola], remove <nomor>, clear', '/image': '<path> lampirkan gambar ke pesan berikutnya', '/price': 'set <model> <masuk> <keluar> per 1jt token',
   '/new': 'obrolan baru', '/sessions': '[kata] cari sesi', '/resume': '<nomor> lanjutkan sesi', '/rename': '<judul> sesi ini', '/delete-session': '<nomor>', '/export': 'ekspor sesi ke Markdown', '/mcp': '[reload] status MCP',
-  '/doctor': 'cek kesehatan instalasi', '/paste': 'lampirkan gambar clipboard', '/map': 'peta repo', '/memory': '[clear] memori proyek', '/remember': '<catatan> simpan ke memori proyek', '/update': 'cek versi terbaru di npm', '/init': 'buat AGENTS.md', '/cd': '<folder> pindah kerja', '/help': 'bantuan', '/exit': 'keluar',
+  '/doctor': 'cek kesehatan instalasi', '/status': 'status agent/provider/konteks', '/compact': 'ringkas konteks sekarang', '/temp': '[0-2|clear] temperature', '/maxtokens': '[n|clear] batas token jawaban', '/paste': 'lampirkan gambar clipboard', '/map': 'peta repo', '/memory': '[clear] memori proyek', '/remember': '<catatan> simpan ke memori proyek', '/update': 'cek versi terbaru di npm', '/init': 'buat AGENTS.md', '/cd': '<folder> pindah kerja', '/help': 'bantuan', '/exit': 'keluar',
 };
 
 export async function startRepl(cfg, once) {

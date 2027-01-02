@@ -100,14 +100,30 @@ async function submit() {
   if (current.title === 'Obrolan baru') { current.title = text.slice(0, 40); drawList(); }
   const user = el('div', 'user', '<div></div>');
   user.firstChild.textContent = text;
-  const bot = el('div', '', '<p>Berpikir...</p>');
+  const bot = el('div', '', '<p class="status">Menghubungi server...</p>');
+  const t0 = Date.now();
+  let statusText = 'Menghubungi server';
+  const tick = setInterval(() => {
+    const n = bot.querySelector('.status');
+    if (n) n.textContent = `${statusText}... ${Math.round((Date.now() - t0) / 1000)} dtk`;
+  }, 1000);
   view.append(user, bot);
   controller = new AbortController();
   send.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'; send.setAttribute('aria-label','Berhenti');
   let part, raw = '', tool, started = false;
   const add = (node) => { if (!started) { bot.innerHTML = ''; started = true; } bot.append(node); return node; };
+  let answer = '';
   const handle = (e) => {
+    if (e.type === 'ping') return;
+    if (e.type === 'status' || e.type === 'thinking') {
+      statusText = e.type === 'thinking' ? 'Model sedang berpikir' : (e.text || 'Bekerja');
+      const n = bot.querySelector('.status');
+      if (n) n.textContent = `${statusText}... ${Math.round((Date.now() - t0) / 1000)} dtk`;
+      return;
+    }
+    if (e.type === 'done') return;
     if (e.type === 'text') {
+      answer += e.text;
       if (!part) { part = add(el('div')); raw = ''; }
       raw += e.text;
       part.innerHTML = markdown(raw);
@@ -130,20 +146,49 @@ async function submit() {
   };
   try {
     const images = pendingImages; pendingImages = []; $('#attached').textContent = '';
-    const res = await api('/chat', { chat: current.id, text, images }, controller.signal);
+    let sendText = text;
+    for (const m of text.matchAll(/@([\w./-]+)/g)) {
+      if (!projectFiles.includes(m[1])) continue;
+      const r = await (await api('/file', { chat: current.id, path: m[1] })).json().catch(() => null);
+      if (r?.text) sendText += `\n\n--- isi @${m[1]} ---\n${r.text.slice(0, 20000)}`;
+    }
+    const res = await api('/chat', { chat: current.id, text: sendText, images }, controller.signal);
     if (!res.ok) throw new Error(res.status === 403 ? 'Buka ulang lewat tautan dari terminal.' : `Server error ${res.status}`);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-    let buf = '';
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      const lines = (buf + value).split('\n');
-      buf = lines.pop();
-      lines.forEach((l) => handle(JSON.parse(l)));
-    }
+    let buf = '', lastByte = Date.now();
+    const watchdog = setInterval(() => {
+      if (Date.now() - lastByte > 90_000) controller.abort(new Error('Tidak ada kabar dari server 90 detik. Cek terminal Termux/PC, lalu coba lagi.'));
+    }, 5000);
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        lastByte = Date.now();
+        const lines = (buf + value).split('\n');
+        buf = lines.pop();
+        for (const l of lines) {
+          if (!l.trim()) continue;
+          try { handle(JSON.parse(l)); } catch { /* baris rusak dilewati */ }
+        }
+      }
+      if (buf.trim()) { try { handle(JSON.parse(buf)); } catch { /* abaikan sisa */ } }
+    } finally { clearInterval(watchdog); }
   } catch (e) {
     add(el('p', '', e.name === 'AbortError' ? 'Dihentikan.' : esc(e.message)));
   }
+  clearInterval(tick);
+  bot.querySelector('.status')?.remove();
+  if (!started) add(el('p', '', 'Tidak ada jawaban dari provider. Coba lagi, atau ganti model/provider di Pengaturan.'));
+  const actions = el('div', 'actions');
+  if (answer) {
+    const copy = el('button', '', 'Salin jawaban');
+    copy.onclick = () => navigator.clipboard.writeText(answer).then(() => (copy.textContent = 'Tersalin'));
+    actions.append(copy);
+  }
+  const retry = el('button', '', 'Coba lagi');
+  retry.onclick = () => { if (!controller) { input.value = text; submit(); } };
+  actions.append(retry);
+  bot.append(actions);
   view.querySelectorAll('.ask').forEach((n) => n.remove());
   controller = null;
   send.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>'; send.setAttribute('aria-label','Kirim');
@@ -326,3 +371,21 @@ document.addEventListener('paste', (e) => {
     reader.readAsDataURL(file);
   }
 });
+
+
+// File proyek: klik nama file untuk menyisipkan @path; isinya ikut terkirim.
+let projectFiles = [];
+async function loadFiles() {
+  const r = await (await api('/files', { chat: current?.id })).json();
+  projectFiles = r.files || [];
+  const box = $('#files');
+  if (!box) return;
+  box.replaceChildren(...projectFiles.slice(0, 200).map((f) => {
+    const b = el('button', 'file-chip'); b.type = 'button'; b.textContent = f;
+    b.onclick = () => { input.value += (input.value && !input.value.endsWith(' ') ? ' ' : '') + '@' + f + ' '; input.focus(); };
+    return b;
+  }));
+  const info = $('#project-info');
+  if (info) info.textContent = r.error || `${r.dir} · ${projectFiles.length} file`;
+}
+$('#gear').addEventListener('click', () => loadFiles());

@@ -28,7 +28,7 @@ const OWN = [
   tool('remember', 'Simpan catatan penting proyek ini ke memori proyek (keputusan, gaya kode, hal yang harus diingat sesi berikutnya)', 'note'),
   { type: 'function', function: { name: 'delegate_many', description: 'Jalankan beberapa riset baca-saja PARALEL (maks 4). Pisahkan tiap tugas dengan baris ---', parameters: { type: 'object', properties: { tasks: { type: 'string' } }, required: ['tasks'] } } },
 ];
-const WRITE_TOOLS = ['write_file', 'edit_file', 'make_dir', 'delete_file'];
+const WRITE_TOOLS = ['write_file', 'edit_file', 'make_dir', 'delete_file', 'copy_file', 'move_file'];
 
 function projectContext(dir) {
   let out = '';
@@ -118,13 +118,33 @@ export function createAgent(cfg) {
     memory: () => readMemory(dir) || '(memori proyek kosong, /remember <catatan> untuk menambah)',
     remember: (note) => addMemory(dir, note),
     forgetMemory: () => clearMemory(dir),
+    status: () => [
+      `ReyCode ${VERSION} · mode ${cfg.mode}`,
+      `Provider: ${cfg.baseUrl}`,
+      `Model: ${cfg.model}`,
+      `Folder aktif: ${dir}`,
+      `Pesan sesi: ${messages.length} · estimasi konteks ±${estimateTokens(messages)} token (batas ${cfg.contextLimit ?? 60000})`,
+      `Temperature: ${cfg.temperature ?? '(bawaan provider)'} · max token: ${cfg.maxTokens ?? '(bawaan provider)'}`,
+    ].join('\n'),
+    async compactNow(signal) {
+      const before = messages.length;
+      const plan = planCompaction(messages, 1);
+      if (!plan) return 'Belum ada yang perlu diringkas';
+      const { content } = await chat(cfg, [
+        { role: 'system', content: 'Ringkas percakapan coding berikut untuk melanjutkan pekerjaan: tujuan, keputusan, file yang diubah, dan hal yang belum selesai. Padat, tanpa basa-basi.' },
+        { role: 'user', content: transcript(plan.old) },
+      ], [], () => {}, signal);
+      if (!content?.trim()) return 'Ringkasan kosong, konteks tidak diubah';
+      messages = [messages[0], { role: 'user', content: `[Ringkasan percakapan sebelumnya]\n${content}` }, ...plan.tail];
+      return `Konteks diringkas: ${before} -> ${messages.length} pesan`;
+    },
     commit: (msg) => gitCommit(dir, msg),
     async send(text, opts) {
       await runHooks('onStart', { cwd: dir }).then((r) => r.outputs.forEach((o) => opts.onNotice?.(o))).catch(() => {});
       try { return await this._send(text, opts); }
       finally { await runHooks('onEnd', { cwd: dir }).then((r) => r.outputs.forEach((o) => opts.onNotice?.(o))).catch(() => {}); }
     },
-    async _send(text, { onText, onTool, onResult, approve, signal, onUsage, onNotice, images = [] }) {
+    async _send(text, { onText, onTool, onResult, approve, signal, onUsage, onNotice, onStatus, onThinking, images = [] }) {
       const start = messages.length;
       messages[0] = system();
       const imgs = (images || []).filter(validDataUrl).slice(0, 4);
@@ -141,6 +161,7 @@ export function createAgent(cfg) {
           if (!ok) throw new Error('Pengiriman dibatalkan: teks mengandung pola rahasia. Hapus rahasianya lalu kirim lagi.');
           onNotice?.('Kamu menyetujui pengiriman teks yang mengandung pola rahasia.');
         }
+        onStatus?.('Menyiapkan konteks dan checkpoint');
         if (cfg.mode !== 'plan') {
           try {
             const cp = createCheckpoint(dir, text);
@@ -148,6 +169,7 @@ export function createAgent(cfg) {
           } catch (e) { onNotice?.(`Checkpoint gagal: ${e.message}`); }
         }
         await maybeCompact(signal, usage, onNotice);
+        onStatus?.('Menghubungi provider');
         const mcp = cfg.mode === 'plan' ? [] : await mcpTools();
         for (const e of mcp.errors || []) onNotice?.(`MCP "${e.name}" gagal: ${e.error}`);
         for (let round = 0; round < 3; round++) {
@@ -156,7 +178,8 @@ export function createAgent(cfg) {
           const own = cfg.mode === 'plan' ? OWN.filter((t) => t.function.name.startsWith('delegate')) : OWN;
           const list = [...TOOLS.filter((t) => cfg.mode !== 'plan' || READONLY.includes(t.function.name)), ...own, ...mcp.map(({ run, ...t }) => t)];
           const { usage: _usage, ...msg } = await chat(cfg, messages, list, onText, signal, usage,
-            (from, to, e) => onNotice?.(`Provider ${new URL(from.baseUrl).host} gagal (${e.message.slice(0, 80)}), lanjut ke cadangan ${new URL(to.baseUrl).host} · ${to.model}`));
+            (from, to, e) => onNotice?.(`Provider ${new URL(from.baseUrl).host} gagal (${e.message.slice(0, 80)}), lanjut ke cadangan ${new URL(to.baseUrl).host} · ${to.model}`),
+            (t) => { onStatus?.('Model sedang berpikir'); onThinking?.(t); });
           messages.push(msg);
           if (!msg.tool_calls) { finished = true; break; }
           const execOne = async (call) => {
